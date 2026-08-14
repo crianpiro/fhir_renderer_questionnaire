@@ -64,6 +64,15 @@ class RendererQuestionnaireController {
   /// Empty until the response is generated at least once.
   List<QuestionnaireFinding> lastFindings = const [];
 
+  /// Whether the user has changed any answer since this controller was
+  /// created (or since the last [updateQuestionnaireResponse]).
+  ///
+  /// Set by the renderer when an item edit funnels through its
+  /// response-changed handler; programmatic updates via
+  /// [updateQuestionnaireResponse] do not count. Hosts use this to skip
+  /// autosaving pristine forms.
+  bool isModified = false;
+
   /// A map of behavioral data for indexed items, keyed by the item's linkId.
   ///
   /// This includes focus nodes and required status, allowing the controller to
@@ -114,6 +123,9 @@ class RendererQuestionnaireController {
   void updateQuestionnaireResponse(QuestionnaireResponse response) {
     initialQuestionnaireResponse = response;
     onExternalResponseUpdate?.call(response);
+    // An external update is not a user edit (the renderer's handler above
+    // marks it as one, so clear it afterwards).
+    isModified = false;
   }
 
   void updateReadOnlyMode(bool enableReadOnly) {

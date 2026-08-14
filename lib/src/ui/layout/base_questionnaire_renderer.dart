@@ -89,6 +89,10 @@ abstract class BaseQuestionnaireState extends State<BaseQuestionnaireRenderer>
 
   /// Updates the local state when the questionnaire response changes.
   void onResponseChanged(QuestionnaireResponse updatedQuestionnaireResponse) {
+    // Every user edit funnels through here (item widgets call this from their
+    // interaction handlers). updateQuestionnaireResponse re-clears the flag
+    // for programmatic updates.
+    widget.rendererController.isModified = true;
     // Clear the enableWhen cache when response changes to avoid stale state
     widget.rendererController.clearEnableWhenCache();
     // Keep the controller's view of the response current so validate() can run
