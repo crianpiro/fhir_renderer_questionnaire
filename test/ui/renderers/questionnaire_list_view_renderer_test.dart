@@ -471,5 +471,74 @@ void main() {
 
       controller.dispose();
     });
+
+    // List tiles paint their ink on the nearest Material; a filled box between
+    // a tile and it hides the ink, and Flutter reports that as an error.
+    for (final expansible in [false, true]) {
+      testWidgets(
+          'should draw group cards on a Material under their tiles '
+          '(expansible groups: $expansible)', (WidgetTester tester) async {
+        final questionnaire = Questionnaire(
+          status: PublicationStatus.active,
+          item: [
+            QuestionnaireItem(
+              linkId: FhirString('wound'),
+              type: QuestionnaireItemType.group,
+              text: FhirString('Wound'),
+              item: [
+                QuestionnaireItem(
+                  linkId: FhirString('infected'),
+                  type: QuestionnaireItemType.boolean,
+                  text: FhirString('Infected'),
+                ),
+                QuestionnaireItem(
+                  linkId: FhirString('exudate'),
+                  type: QuestionnaireItemType.choice,
+                  text: FhirString('Exudate'),
+                  repeats: FhirBoolean(true),
+                  answerOption: [
+                    QuestionnaireAnswerOption(
+                      valueX: Coding(
+                        code: FhirCode('serous'),
+                        display: FhirString('Serous'),
+                      ),
+                    ),
+                    QuestionnaireAnswerOption(
+                      valueX: Coding(
+                        code: FhirCode('purulent'),
+                        display: FhirString('Purulent'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        );
+
+        final controller = RendererQuestionnaireController(
+          questionnaire: questionnaire,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: QuestionnaireListViewRenderer(
+                rendererController: controller,
+                useExpansibleGroups: expansible,
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        expect(find.text('Infected'), findsOneWidget);
+        expect(find.text('Serous'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        controller.dispose();
+      });
+    }
   });
 }

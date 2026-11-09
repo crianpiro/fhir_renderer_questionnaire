@@ -30,12 +30,9 @@ class QuestionnaireExpansibleGroupItem extends QuestionnaireBaseItem
     List<QuestionnaireItem>? items = getFilteredGroupItems(
         questionnaireItem, InheritedQuestionnaireRenderer.of(context));
 
-    return Container(
+    return QuestionnaireCardSurface(
       margin: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 10.0),
-      decoration: BoxDecoration(
-          borderRadius: QuestionnaireStyles.cardRadius,
-          color: Theme.of(context).colorScheme.surface,
-          boxShadow: QuestionnaireStyles.cardShadow(context)),
+      borderRadius: QuestionnaireStyles.cardRadius,
       child: ExpansionTile(
         shape: const Border(),
         childrenPadding: const EdgeInsets.only(bottom: 10),

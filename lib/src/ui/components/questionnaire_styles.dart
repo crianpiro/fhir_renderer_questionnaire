@@ -104,3 +104,48 @@ abstract final class QuestionnaireStyles {
             Border.all(color: Theme.of(context).colorScheme.error, width: 1.2),
       );
 }
+
+/// The surface of a group card, or one segment of it.
+///
+/// The shadow stays on the outer box, but the fill is a [Material]: list tiles
+/// inside the card (choices, booleans, the expansible group's header) paint
+/// their ink and background on the nearest [Material], and a filled box between
+/// them and it would hide both.
+class QuestionnaireCardSurface extends StatelessWidget {
+  /// Space around the card.
+  final EdgeInsetsGeometry? margin;
+
+  /// Space inside the card, around [child].
+  final EdgeInsetsGeometry? padding;
+
+  /// Rounded corners of this card or segment; square when null.
+  final BorderRadius? borderRadius;
+
+  final Widget child;
+
+  const QuestionnaireCardSurface({
+    super.key,
+    this.margin,
+    this.padding,
+    this.borderRadius,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: QuestionnaireStyles.cardShadow(context),
+      ),
+      child: Material(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: borderRadius,
+        clipBehavior: borderRadius == null ? Clip.none : Clip.antiAlias,
+        child:
+            padding == null ? child : Padding(padding: padding!, child: child),
+      ),
+    );
+  }
+}

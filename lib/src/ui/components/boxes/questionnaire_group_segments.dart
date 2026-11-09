@@ -37,7 +37,7 @@ class QuestionnaireGroupHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return QuestionnaireCardSurface(
       margin: EdgeInsets.only(
         left: QuestionnaireStyles.cardMargin,
         right: QuestionnaireStyles.cardMargin,
@@ -47,13 +47,10 @@ class QuestionnaireGroupHeader extends StatelessWidget {
       padding: hasChildren
           ? null
           : const EdgeInsets.only(bottom: QuestionnaireStyles.cardMargin),
-      decoration: BoxDecoration(
-          borderRadius: hasChildren
-              ? const BorderRadius.vertical(
-                  top: Radius.circular(QuestionnaireStyles.cornerRadius))
-              : QuestionnaireStyles.cardRadius,
-          color: Theme.of(context).colorScheme.surface,
-          boxShadow: QuestionnaireStyles.cardShadow(context)),
+      borderRadius: hasChildren
+          ? const BorderRadius.vertical(
+              top: Radius.circular(QuestionnaireStyles.cornerRadius))
+          : QuestionnaireStyles.cardRadius,
       child: Column(
         children: [
           Padding(
@@ -88,7 +85,7 @@ class QuestionnaireGroupChild extends StatelessWidget {
     // previous segment; side and downward bleed stay within this entry.
     return ClipRect(
       clipper: const _BleedBelowClipper(),
-      child: Container(
+      child: QuestionnaireCardSurface(
         margin: EdgeInsets.only(
             left: QuestionnaireStyles.cardMargin,
             right: QuestionnaireStyles.cardMargin,
@@ -96,13 +93,10 @@ class QuestionnaireGroupChild extends StatelessWidget {
         padding: isLastChild
             ? const EdgeInsets.only(bottom: QuestionnaireStyles.cardMargin)
             : null,
-        decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: isLastChild
-                ? const BorderRadius.vertical(
-                    bottom: Radius.circular(QuestionnaireStyles.cornerRadius))
-                : null,
-            boxShadow: QuestionnaireStyles.cardShadow(context)),
+        borderRadius: isLastChild
+            ? const BorderRadius.vertical(
+                bottom: Radius.circular(QuestionnaireStyles.cornerRadius))
+            : null,
         child: Column(
           children: [
             if (index > 0) QuestionnaireStyles.childDivider(context),
@@ -147,7 +141,7 @@ class QuestionnaireGroupSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRect(
       clipper: const _BleedBelowClipper(),
-      child: Container(
+      child: QuestionnaireCardSurface(
         margin: EdgeInsets.only(
             left: QuestionnaireStyles.cardMargin,
             right: QuestionnaireStyles.cardMargin,
@@ -155,13 +149,10 @@ class QuestionnaireGroupSurface extends StatelessWidget {
         padding: closes
             ? const EdgeInsets.only(bottom: QuestionnaireStyles.cardMargin)
             : null,
-        decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: closes
-                ? const BorderRadius.vertical(
-                    bottom: Radius.circular(QuestionnaireStyles.cornerRadius))
-                : null,
-            boxShadow: QuestionnaireStyles.cardShadow(context)),
+        borderRadius: closes
+            ? const BorderRadius.vertical(
+                bottom: Radius.circular(QuestionnaireStyles.cornerRadius))
+            : null,
         child: Column(
           children: [
             if (leadingDivider) QuestionnaireStyles.childDivider(context),
