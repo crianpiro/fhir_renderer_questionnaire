@@ -67,6 +67,7 @@ class QuestionnaireOpenChoiceItem extends QuestionnaireBaseItem
 
     return BaseDecorator(
       roundBottomBorder: isLastItem,
+      isRequired: isRequired,
       title: questionnaireItem.text?.valueString,
       children: widgets,
     );

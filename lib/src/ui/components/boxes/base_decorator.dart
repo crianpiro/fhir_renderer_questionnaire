@@ -4,16 +4,38 @@ class BaseDecorator extends StatelessWidget {
   final bool roundBottomBorder;
   final bool useNotImplementedStyle;
   final String? title;
+
+  /// Whether to append a `*` marker to the [title].
+  final bool isRequired;
   final Widget? child;
   final List<Widget>? children;
   const BaseDecorator({
     required this.title,
     required this.roundBottomBorder,
     this.child,
+    this.isRequired = false,
     this.useNotImplementedStyle = false,
     this.children,
     super.key,
   });
+
+  /// Builds the [title], followed by a `*` when [isRequired] is true.
+  Widget buildTitle(BuildContext context, TextStyle? style) {
+    if (!isRequired) return Text(title ?? "", style: style);
+
+    return Text.rich(
+      TextSpan(
+        text: title ?? "",
+        children: [
+          TextSpan(
+            text: " *",
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+      ),
+      style: style,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,9 +53,9 @@ class BaseDecorator extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title ?? "",
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          buildTitle(
+            context,
+            Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.bold),
           ),

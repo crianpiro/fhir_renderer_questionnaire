@@ -43,6 +43,7 @@ class QuestionnaireAttachmentItem extends QuestionnaireBaseItem {
     return BaseDecorator(
       title: itemTextTitle,
       roundBottomBorder: isLastItem,
+      isRequired: isRequired,
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(

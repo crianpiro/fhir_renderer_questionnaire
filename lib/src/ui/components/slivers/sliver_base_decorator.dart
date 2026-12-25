@@ -7,6 +7,7 @@ final class SliverBaseDecorator extends BaseDecorator {
     required super.title,
     required super.roundBottomBorder,
     super.child,
+    super.isRequired,
     super.children,
     super.useNotImplementedStyle,
     super.key,
@@ -28,9 +29,9 @@ final class SliverBaseDecorator extends BaseDecorator {
         sliver: SliverMainAxisGroup(
           slivers: [
             SliverToBoxAdapter(
-              child: Text(
-                title ?? "",
-                style: useNotImplementedStyle
+              child: buildTitle(
+                context,
+                useNotImplementedStyle
                     ? TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,

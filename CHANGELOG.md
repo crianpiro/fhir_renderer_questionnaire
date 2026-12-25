@@ -9,6 +9,20 @@ Types of changes
 - `Fixed` for any bug fixes.
 - `Security` in case of vulnerabilities.
 
+### Unreleased
+
+#### Added
+* Default items now append a `*` to the title of required questions.
+
+#### Changed
+* `QuestionnaireSliverBooleanItem` options are now labelled "Yes"/"No" instead of "Ja"/"Nein", matching the box variant.
+* The default date picker accepts dates from 1900 to 2100 instead of only the next 365 days, and reopens on the selected value for `dateTime` items.
+
+#### Fixed
+* `QuestionnaireSliverDateTimeItem` icon was painted in `onPrimary` and barely visible.
+* `QuestionnaireSliverAttachmentItem` and `QuestionnaireSliverReferenceItem` rendered their title twice.
+* Group cards hid the ink effects of nested tiles, which triggers an assertion on recent Flutter versions.
+
 ### 1.1.1
 
 #### Added

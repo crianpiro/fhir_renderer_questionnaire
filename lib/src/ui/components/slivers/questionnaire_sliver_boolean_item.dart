@@ -25,11 +25,12 @@ final class QuestionnaireSliverBooleanItem extends QuestionnaireBooleanItem {
     return SliverBaseDecorator(
       title: questionnaireItem.text?.valueString,
       roundBottomBorder: isLastItem,
+      isRequired: isRequired,
       children: [
         SliverToBoxAdapter(
           child: RadioListTile(
             value: true,
-            title: const Text("Ja"),
+            title: const Text("Yes"),
             groupValue: selectedValue,
             onChanged: (v) => onOptionChanged(context, v ?? false),
           ),
@@ -37,7 +38,7 @@ final class QuestionnaireSliverBooleanItem extends QuestionnaireBooleanItem {
         SliverToBoxAdapter(
           child: RadioListTile(
             value: false,
-            title: const Text("Nein"),
+            title: const Text("No"),
             groupValue: selectedValue,
             onChanged: (v) => onOptionChanged(context, v ?? false),
           ),

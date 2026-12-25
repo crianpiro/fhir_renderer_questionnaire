@@ -28,6 +28,7 @@ class QuestionnaireDateTimeItem extends QuestionnaireBaseItem
     return BaseDecorator(
       title: itemTextTitle,
       roundBottomBorder: isLastItem,
+      isRequired: isRequired,
       child: ElevatedButton(
         style: ButtonStyle(
           shape: WidgetStatePropertyAll(

@@ -41,28 +41,32 @@ class QuestionnaireExpansibleGroupItem extends QuestionnaireBaseItem
                 color:
                     Theme.of(context).colorScheme.shadow.withValues(alpha: 0.3))
           ]),
-      child: ExpansionTile(
-        shape: const Border(),
-        childrenPadding: const EdgeInsets.only(bottom: 10),
-        initiallyExpanded: true,
-        title: Text(
-          itemTextTitle ??
-              questionnaireItem.code?.firstOrNull?.code?.valueString ??
-              "",
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.bold),
+      // A Material, so that the ink of nested tiles stays visible.
+      child: Material(
+        type: MaterialType.transparency,
+        child: ExpansionTile(
+          shape: const Border(),
+          childrenPadding: const EdgeInsets.only(bottom: 10),
+          initiallyExpanded: true,
+          title: Text(
+            itemTextTitle ??
+                questionnaireItem.code?.firstOrNull?.code?.valueString ??
+                "",
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.bold),
+          ),
+          children: [
+            if (items != null)
+              ...List.generate(
+                  items.length,
+                  (i) => QuestionnaireItemWrapper(
+                        questionnaireItem: items[i],
+                        index: i,
+                        isLastItem: items.length - 1 == i,
+                      )),
+          ],
         ),
-        children: [
-          if (items != null)
-            ...List.generate(
-                items.length,
-                (i) => QuestionnaireItemWrapper(
-                      questionnaireItem: items[i],
-                      index: i,
-                      isLastItem: items.length - 1 == i,
-                    )),
-        ],
       ),
     );
   }

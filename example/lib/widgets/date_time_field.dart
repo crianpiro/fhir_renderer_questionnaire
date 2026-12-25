@@ -3,7 +3,7 @@ import 'package:fhir_r4/fhir_r4.dart';
 import 'package:flutter/material.dart';
 
 /// `date`, `time` and `dateTime` question that looks like a text field and
-/// opens the Material pickers. Unlike the default item, it accepts past dates.
+/// opens the Material pickers.
 class DateTimeField extends StatelessWidget {
   const DateTimeField({
     super.key,

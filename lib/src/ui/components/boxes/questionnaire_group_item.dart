@@ -33,34 +33,38 @@ class QuestionnaireGroupItem extends QuestionnaireBaseItem
                 color:
                     Theme.of(context).colorScheme.shadow.withValues(alpha: 0.3))
           ]),
-      child: Column(
-        children: [
-          Container(
-            alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
-                border: Border(
-                    bottom: BorderSide(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 2))),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            child: Text(
-              itemTextTitle ??
-                  questionnaireItem.code?.firstOrNull?.code?.valueString ??
-                  "",
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.bold),
+      // A Material, so that the ink of nested tiles stays visible.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            Container(
+              alignment: Alignment.centerLeft,
+              decoration: BoxDecoration(
+                  border: Border(
+                      bottom: BorderSide(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 2))),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              child: Text(
+                itemTextTitle ??
+                    questionnaireItem.code?.firstOrNull?.code?.valueString ??
+                    "",
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.bold),
+              ),
             ),
-          ),
-          if (items != null)
-            ...List.generate(
-                items.length,
-                (i) => QuestionnaireItemWrapper(
-                      questionnaireItem: items[i],
-                      index: i,
-                      isLastItem: items.length - 1 == i,
-                    )),
-        ],
+            if (items != null)
+              ...List.generate(
+                  items.length,
+                  (i) => QuestionnaireItemWrapper(
+                        questionnaireItem: items[i],
+                        index: i,
+                        isLastItem: items.length - 1 == i,
+                      )),
+          ],
+        ),
       ),
     );
   }

@@ -1,0 +1,150 @@
+import 'package:fhir_r4/fhir_r4.dart';
+import 'package:fhir_renderer_questionnaire/fhir_renderer_questionnaire.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Checks that apply to the default items of both box and sliver renderers.
+void main() {
+  Future<RendererQuestionnaireController> pump(
+    WidgetTester tester,
+    List<Map<String, dynamic>> items, {
+    required bool slivers,
+    bool expansible = false,
+  }) async {
+    final controller = RendererQuestionnaireController(
+      questionnaire: Questionnaire.fromJson({
+        'resourceType': 'Questionnaire',
+        'status': 'active',
+        'item': items,
+      }),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: slivers
+              ? QuestionnaireSliversViewRenderer(rendererController: controller)
+              : QuestionnaireListViewRenderer(
+                  rendererController: controller,
+                  useExpansibleGroups: expansible,
+                ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return controller;
+  }
+
+  const option = {
+    'answerOption': [
+      {
+        'valueCoding': {'code': 'a', 'display': 'A'}
+      }
+    ]
+  };
+
+  for (final slivers in [false, true]) {
+    group(slivers ? 'slivers' : 'boxes', () {
+      for (final type in [
+        'string',
+        'boolean',
+        'date',
+        'choice',
+        'open-choice',
+        'attachment',
+        'reference',
+      ]) {
+        testWidgets('$type shows its title once, marked when required',
+            (tester) async {
+          for (final isRequired in [true, false]) {
+            await tester.pumpWidget(const SizedBox());
+            await pump(
+              tester,
+              [
+                {
+                  'linkId': 'q',
+                  'type': type,
+                  'text': 'Question',
+                  'required': isRequired,
+                  if (type.endsWith('choice')) ...option,
+                }
+              ],
+              slivers: slivers,
+            );
+            expect(
+              find.text('Question *'),
+              isRequired ? findsOneWidget : findsNothing,
+            );
+            expect(
+              find.text('Question'),
+              isRequired ? findsNothing : findsOneWidget,
+            );
+          }
+        });
+      }
+
+      testWidgets('date picker accepts past dates', (tester) async {
+        final controller = await pump(
+          tester,
+          [
+            {'linkId': 'dob', 'type': 'date', 'text': 'Date of birth'}
+          ],
+          slivers: slivers,
+        );
+        final icon = tester.widget<Icon>(find.byIcon(Icons.calendar_month));
+        final context = tester.element(find.byIcon(Icons.calendar_month));
+        expect(icon.color, Theme.of(context).colorScheme.primary);
+
+        await tester.tap(find.byType(ElevatedButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.edit_outlined));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), '05/20/1985');
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+
+        final answer =
+            controller.generateQuestionnaireResponse().item?.first.answer;
+        expect(answer?.first.valueDate?.valueString, '1985-05-20');
+
+        // Reopens on the selected value.
+        await tester.tap(find.byType(ElevatedButton));
+        await tester.pumpAndSettle();
+        expect(find.text('May 1985'), findsOneWidget);
+      });
+    });
+  }
+
+  for (final expansible in [false, true]) {
+    testWidgets('options in a group have a Material inside the card '
+        '(expansible: $expansible)', (tester) async {
+      await pump(
+        tester,
+        [
+          {
+            'linkId': 'g',
+            'type': 'group',
+            'text': 'Group',
+            'item': [
+              {'linkId': 'b', 'type': 'boolean', 'text': 'Question'}
+            ]
+          }
+        ],
+        slivers: false,
+        expansible: expansible,
+      );
+
+      // Without it, the color of the card hides the ink of its options.
+      final material = find
+          .ancestor(of: find.text('Yes'), matching: find.byType(Material))
+          .first;
+      final card = find.ancestor(
+        of: material,
+        matching: find.byWidgetPredicate(
+          (w) => w is Container && w.decoration is BoxDecoration,
+        ),
+      );
+      expect(card, findsWidgets);
+    });
+  }
+}
