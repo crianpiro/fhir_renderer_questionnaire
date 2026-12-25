@@ -1,16 +1,14 @@
-# example
+# FHIR Questionnaire Renderer example
 
-A new Flutter project.
+The showcase of [fhir_renderer_questionnaire](https://pub.dev/packages/fhir_renderer_questionnaire), also available [online](https://crianpiro.github.io/fhir_renderer_questionnaire/).
 
-## Getting Started
+<img src="https://raw.githubusercontent.com/crianpiro/fhir_renderer_questionnaire/main/example/assets/live_editor_example.gif" alt="A FHIR Questionnaire edited as JSON, with the form following every change" width="760"/>
 
-This project is a starting point for a Flutter application.
+- **Pick a layout:** the same questionnaire as a list, as pages and with slivers.
+- **Try a real form:** six forms, with their Flutter code and an editor for their FHIR definition.
+- **Make it yours:** custom builders for the different question types.
+- **Behind the scenes:** validation, read-only mode and conditional logic.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter run
+```
