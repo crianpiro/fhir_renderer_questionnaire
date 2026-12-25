@@ -33,7 +33,7 @@ class QuestionBlock extends StatelessWidget {
             ),
             // Same emphasis as the labels of the package's default items.
             style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.primary,
+              color: theme.colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),

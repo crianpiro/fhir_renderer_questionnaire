@@ -119,7 +119,12 @@ void main() {
           slivers: slivers,
         );
 
-        final left = tester.getTopLeft(find.text('Group')).dx;
+        // The header starts with an accent bar.
+        final header = find.ancestor(
+          of: find.text('Group'),
+          matching: find.byType(Row),
+        );
+        final left = tester.getTopLeft(header.first).dx;
         final style =
             tester.widget<Text>(find.text('Title of ${types.first}')).style;
         for (final type in types) {
