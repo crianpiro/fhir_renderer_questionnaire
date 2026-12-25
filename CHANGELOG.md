@@ -9,7 +9,7 @@ Types of changes
 - `Fixed` for any bug fixes.
 - `Security` in case of vulnerabilities.
 
-### Unreleased
+### 1.2.0
 
 #### Added
 * **`RendererQuestionnaireController.validate()`** - returns every missing required answer and every malformed text answer as a list of `QuestionnaireFinding`, in document order and without side effects. Covers questions that have not been rendered yet and skips those disabled by `enableWhen`. Also available without a controller through `QuestionnaireValidator`.
