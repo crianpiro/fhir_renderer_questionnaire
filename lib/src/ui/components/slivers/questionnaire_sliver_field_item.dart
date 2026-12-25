@@ -34,6 +34,7 @@ final class QuestionnaireSliverFieldItem extends QuestionnaireFieldItem {
     return SliverBaseDecorator(
       title: questionnaireItem.text?.valueString,
       roundBottomBorder: isLastItem,
+      isRequired: isRequired,
       child: SliverToBoxAdapter(
         child: TextFormField(
           controller: localController,

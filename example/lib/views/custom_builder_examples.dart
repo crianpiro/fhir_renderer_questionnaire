@@ -1,832 +1,524 @@
-import 'dart:developer';
-
 import 'package:example/data/questionnaires_mock.dart';
+import 'package:example/widgets/date_time_field.dart';
+import 'package:example/widgets/demo_scaffold.dart';
+import 'package:example/widgets/question_block.dart';
 import 'package:example/widgets/segmented_choice.dart';
+import 'package:example/widgets/source_panel.dart';
 import 'package:fhir_r4/fhir_r4.dart';
 import 'package:fhir_renderer_questionnaire/fhir_renderer_questionnaire.dart';
 import 'package:flutter/material.dart';
 
 /// Example page demonstrating custom choice builder with SegmentedChoice widget
 class CustomChoiceBuilderPage extends StatelessWidget {
-  CustomChoiceBuilderPage({super.key});
-
-  final RendererQuestionnaireController controller =
-      RendererQuestionnaireController(
-        questionnaire: healthAssessmentQuestionnaire,
-      );
+  const CustomChoiceBuilderPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Custom Choice Builder'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              final response = controller.generateQuestionnaireResponse();
-              log(response.toString());
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Response logged to console')),
-              );
-            },
-            icon: const Icon(Icons.check),
-          ),
-        ],
+    return QuestionnaireDemo(
+      title: 'Choice builder',
+      code: builderSnippet(
+        'choiceItemBuilder',
+        ['selectedResponse', 'questionnaireItem', 'onAnswerOptionSelected'],
+        '''
+MySegmentedButtons(
+      options: questionnaireItem.answerOption,
+      selected: selectedResponse?.answer,
+      onSelected: onAnswerOptionSelected,
+    )''',
       ),
-      body: QuestionnaireListViewRenderer(
-        rendererController: controller,
-        openChoiceItemBuilder: (
-          index,
-          isLastItem,
-          selectedResponse,
-          questionnaireItem,
-          onAnswerOptionSelected,
-        ) {
-          return Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "${questionnaireItem.text}",
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+      subtitle: 'choiceItemBuilder with segmented buttons',
+      questionnaire: patientDemographicsQuestionnaire,
+      builder:
+          (context, controller) => QuestionnaireListViewRenderer(
+            rendererController: controller,
+            choiceItemBuilder: (
+              index,
+              isLastItem,
+              selectedResponse,
+              questionnaireItem,
+              onAnswerOptionSelected,
+            ) {
+              final options = questionnaireItem.answerOption ?? [];
+
+              return QuestionBlock(
+                item: questionnaireItem,
+                child: SegmentedChoice<QuestionnaireAnswerOption>(
+                  values: options,
+                  selectedValue: selectedOption(
+                    questionnaireItem,
+                    selectedResponse,
                   ),
-                ),
-                const SizedBox(height: 8),
-                SegmentedChoice<QuestionnaireAnswerOption>(
-                  selectedValue:
-                      questionnaireItem.answerOption
-                          ?.where(
-                            (item) =>
-                                item.valueCoding ==
-                                selectedResponse
-                                    ?.answer
-                                    ?.firstOrNull
-                                    ?.valueCoding,
-                          )
-                          .firstOrNull,
-                  values: questionnaireItem.answerOption!,
                   valueNameResolver:
                       (value) => "${value.valueCoding?.display?.valueString}",
                   enabled: true,
-                  onSelectedValueChanged: (value) {
-                    onAnswerOptionSelected(value);
-                  },
+                  onSelectedValueChanged: onAnswerOptionSelected,
                 ),
-                if (!isLastItem) const Divider(),
-              ],
-            ),
-          );
-        },
-      ),
+              );
+            },
+          ),
     );
   }
 }
 
 /// Example page demonstrating custom boolean builder with switches
 class CustomBooleanBuilderPage extends StatelessWidget {
-  CustomBooleanBuilderPage({super.key});
-
-  final RendererQuestionnaireController controller =
-      RendererQuestionnaireController(
-        questionnaire: clinicalScreeningQuestionnaire,
-      );
+  const CustomBooleanBuilderPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Custom Boolean Builder'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              final response = controller.generateQuestionnaireResponse();
-              log(response.toString());
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Response logged to console')),
-              );
-            },
-            icon: const Icon(Icons.check),
-          ),
-        ],
+    return QuestionnaireDemo(
+      title: 'Boolean builder',
+      code: builderSnippet(
+        'boolItemBuilder',
+        ['selectedResponse', 'questionnaireItem', 'onAnswerChanged'],
+        '''
+SwitchListTile(
+      title: Text('\${questionnaireItem.text}'),
+      value: selectedResponse?.answer?.first
+              .valueBoolean?.valueBoolean ?? false,
+      onChanged: onAnswerChanged,
+    )''',
       ),
-      body: QuestionnaireListViewRenderer(
-        rendererController: controller,
-        boolItemBuilder: (
-          index,
-          isLastItem,
-          selectedResponse,
-          questionnaireItem,
-          onAnswerChanged,
-        ) {
-          final currentValue =
-              selectedResponse?.answer?.firstOrNull?.valueBoolean?.valueBoolean;
+      subtitle: 'boolItemBuilder with switches',
+      questionnaire: clinicalScreeningQuestionnaire,
+      builder:
+          (context, controller) => QuestionnaireListViewRenderer(
+            rendererController: controller,
+            boolItemBuilder: (
+              index,
+              isLastItem,
+              selectedResponse,
+              questionnaireItem,
+              onAnswerChanged,
+            ) {
+              final theme = Theme.of(context);
+              final value =
+                  selectedResponse
+                      ?.answer
+                      ?.firstOrNull
+                      ?.valueBoolean
+                      ?.valueBoolean;
 
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: SwitchListTile(
-              title: Text(
-                "${questionnaireItem.text}",
-                style: const TextStyle(fontSize: 15),
-              ),
-              value: currentValue ?? false,
-              onChanged: (value) {
-                onAnswerChanged(value);
-              },
-              activeColor: Theme.of(context).colorScheme.primary,
-              secondary: Icon(
-                currentValue == true
-                    ? Icons.check_circle
-                    : Icons.radio_button_unchecked,
-                color:
-                    currentValue == true
-                        ? Theme.of(context).colorScheme.primary
-                        : Colors.grey,
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Example page demonstrating custom field builder with Material 3 styling
-class CustomFieldBuilderPage extends StatelessWidget {
-  CustomFieldBuilderPage({super.key});
-
-  final RendererQuestionnaireController controller =
-      RendererQuestionnaireController(
-        questionnaire: patientDemographicsQuestionnaire,
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Custom Field Builder'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              final response = controller.generateQuestionnaireResponse();
-              log(response.toString());
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Response logged to console')),
-              );
-            },
-            icon: const Icon(Icons.check),
-          ),
-        ],
-      ),
-      body: QuestionnaireListViewRenderer(
-        rendererController: controller,
-        fieldItemBuilder: (
-          index,
-          isLastItem,
-          fieldController,
-          selectedResponse,
-          questionnaireItem,
-          onAnswerChanged,
-        ) {
-          final isMultiline =
-              questionnaireItem.type == QuestionnaireItemType.text;
-          final isRequired = questionnaireItem.required_?.valueBoolean ?? false;
-
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        "${questionnaireItem.text}",
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                    if (isRequired)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.red.shade100,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'Required',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Colors.red.shade800,
-                          ),
-                        ),
-                      ),
-                  ],
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
                 ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: fieldController,
-                  onChanged: onAnswerChanged,
-                  maxLines: isMultiline ? 4 : 1,
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest
-                        .withValues(alpha: 0.5),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 2,
-                      ),
-                    ),
-                    hintText:
-                        'Enter ${questionnaireItem.text?.valueString?.toLowerCase() ?? "value"}',
+                child: Card(
+                  child: SwitchListTile(
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
-                      vertical: 12,
+                      vertical: 4,
                     ),
+                    title: Text(
+                      questionnaireItem.text?.valueString ?? '',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    subtitle: Text(switch (value) {
+                      null => 'Not answered',
+                      true => 'Yes',
+                      false => 'No',
+                    }),
+                    value: value ?? false,
+                    onChanged: onAnswerChanged,
                   ),
                 ),
-                if (!isLastItem) const SizedBox(height: 8),
-              ],
-            ),
-          );
-        },
-      ),
+              );
+            },
+          ),
     );
   }
 }
 
-/// Example page demonstrating custom datetime builder with Material 3 chips
-class CustomDateTimeBuilderPage extends StatelessWidget {
-  CustomDateTimeBuilderPage({super.key});
-
-  final RendererQuestionnaireController controller =
-      RendererQuestionnaireController(
-        questionnaire: appointmentBookingQuestionnaire,
-      );
+/// Example page demonstrating custom field builder with hints and markers
+class CustomFieldBuilderPage extends StatelessWidget {
+  const CustomFieldBuilderPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Custom DateTime Builder'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              final response = controller.generateQuestionnaireResponse();
-              log(response.toString());
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Response logged to console')),
-              );
-            },
-            icon: const Icon(Icons.check),
-          ),
+    return QuestionnaireDemo(
+      title: 'Field builder',
+      code: builderSnippet(
+        'fieldItemBuilder',
+        [
+          'fieldController',
+          'selectedResponse',
+          'questionnaireItem',
+          'onAnswerChanged',
         ],
+        '''
+TextField(
+      controller: fieldController,
+      onChanged: onAnswerChanged,
+      decoration: InputDecoration(
+        labelText: '\${questionnaireItem.text}',
       ),
-      body: QuestionnaireListViewRenderer(
-        rendererController: controller,
-        dateTimeItemBuilder: (
-          index,
-          isLastItem,
-          selectedResponse,
-          questionnaireItem,
-          onAnswerChanged,
-        ) {
-          final itemType = questionnaireItem.type;
-          String displayValue = 'Tap to select';
-          IconData icon = Icons.calendar_today;
+    )''',
+      ),
+      subtitle: 'fieldItemBuilder with hints and required markers',
+      questionnaire: patientDemographicsQuestionnaire,
+      builder:
+          (context, controller) => QuestionnaireListViewRenderer(
+            rendererController: controller,
+            fieldItemBuilder: (
+              index,
+              isLastItem,
+              fieldController,
+              selectedResponse,
+              questionnaireItem,
+              onAnswerChanged,
+            ) {
+              final label = questionnaireItem.text?.valueString?.toLowerCase();
 
-          if (itemType == QuestionnaireItemType.date) {
-            icon = Icons.calendar_month;
-            final date = selectedResponse?.answer?.firstOrNull?.valueDate;
-            if (date != null) {
-              displayValue = date.valueString ?? 'Selected';
-            }
-          } else if (itemType == QuestionnaireItemType.time) {
-            icon = Icons.access_time;
-            final time = selectedResponse?.answer?.firstOrNull?.valueTime;
-            if (time != null) {
-              displayValue = time.valueString ?? 'Selected';
-            }
-          } else if (itemType == QuestionnaireItemType.dateTime) {
-            icon = Icons.event;
-            final dateTime =
-                selectedResponse?.answer?.firstOrNull?.valueDateTime;
-            if (dateTime != null) {
-              displayValue = dateTime.valueString ?? 'Selected';
-            }
-          }
-
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "${questionnaireItem.text}",
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w500,
-                    fontSize: 14,
+              return QuestionBlock(
+                item: questionnaireItem,
+                child: TextField(
+                  controller: fieldController,
+                  onChanged: onAnswerChanged,
+                  keyboardType: KeyboardTypeHelper.getKeyboardType(
+                    questionnaireItem.type,
+                  ),
+                  maxLines:
+                      questionnaireItem.type == QuestionnaireItemType.text
+                          ? 4
+                          : 1,
+                  decoration: InputDecoration(
+                    hintText: 'Enter ${label ?? "value"}',
                   ),
                 ),
-                const SizedBox(height: 8),
-                ActionChip(
-                  avatar: Icon(icon, size: 18),
-                  label: Text(displayValue),
-                  onPressed: () async {
-                    if (itemType == QuestionnaireItemType.date) {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: DateTime.now(),
-                        firstDate: DateTime(1900),
-                        lastDate: DateTime(2100),
-                      );
-                      if (date != null) {
-                        onAnswerChanged(
-                          QuestionnaireResponseAnswer(
-                            valueDate: FhirDate.fromDateTime(date),
-                          ),
-                        );
-                      }
-                    } else if (itemType == QuestionnaireItemType.time) {
-                      final time = await showTimePicker(
-                        context: context,
-                        initialTime: TimeOfDay.now(),
-                      );
-                      if (time != null) {
-                        onAnswerChanged(
-                          QuestionnaireResponseAnswer(
-                            valueTime: FhirTime.fromUnits(
-                              hour: time.hour,
-                              minute: time.minute,
-                            ),
-                          ),
-                        );
-                      }
-                    } else if (itemType == QuestionnaireItemType.dateTime) {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: DateTime.now(),
-                        firstDate: DateTime(1900),
-                        lastDate: DateTime(2100),
-                      );
-                      if (date != null && context.mounted) {
-                        final time = await showTimePicker(
-                          context: context,
-                          initialTime: TimeOfDay.now(),
-                        );
-                        if (time != null) {
-                          final dateTime = DateTime(
-                            date.year,
-                            date.month,
-                            date.day,
-                            time.hour,
-                            time.minute,
-                          );
-                          onAnswerChanged(
-                            QuestionnaireResponseAnswer(
-                              valueDateTime: FhirDateTime.fromDateTime(
-                                dateTime,
-                              ),
-                            ),
-                          );
-                        }
-                      }
-                    }
-                  },
-                ),
-                if (!isLastItem) const Divider(height: 24),
-              ],
-            ),
-          );
-        },
+              );
+            },
+          ),
+    );
+  }
+}
+
+/// Example page demonstrating custom datetime builder with field-style pickers
+class CustomDateTimeBuilderPage extends StatelessWidget {
+  const CustomDateTimeBuilderPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return QuestionnaireDemo(
+      title: 'Date & time builder',
+      code: builderSnippet(
+        'dateTimeItemBuilder',
+        ['selectedResponse', 'questionnaireItem', 'onAnswerChanged'],
+        '''
+MyDateTimeField(
+      item: questionnaireItem,
+      selectedResponse: selectedResponse,
+      onAnswerChanged: onAnswerChanged,
+    )''',
       ),
+      subtitle: 'dateTimeItemBuilder with field-style pickers',
+      questionnaire: appointmentBookingQuestionnaire,
+      builder:
+          (context, controller) => QuestionnaireListViewRenderer(
+            rendererController: controller,
+            dateTimeItemBuilder: (
+              index,
+              isLastItem,
+              selectedResponse,
+              questionnaireItem,
+              onAnswerChanged,
+            ) {
+              return DateTimeField(
+                item: questionnaireItem,
+                selectedResponse: selectedResponse,
+                onAnswerChanged: onAnswerChanged,
+              );
+            },
+          ),
     );
   }
 }
 
 /// Example page demonstrating custom group builder with ExpansionTile
 class CustomGroupBuilderPage extends StatelessWidget {
-  CustomGroupBuilderPage({super.key});
-
-  final RendererQuestionnaireController controller =
-      RendererQuestionnaireController(questionnaire: allItemTypesShowcase);
+  const CustomGroupBuilderPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Custom Group Builder'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              final response = controller.generateQuestionnaireResponse();
-              log(response.toString());
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Response logged to console')),
-              );
-            },
-            icon: const Icon(Icons.check),
-          ),
-        ],
+    return QuestionnaireDemo(
+      title: 'Group builder',
+      code: builderSnippet(
+        'groupItemBuilder',
+        ['questionnaireItem', 'childrenAssigner'],
+        '''
+ExpansionTile(
+      title: Text('\${questionnaireItem.text}'),
+      children: [
+        for (final (i, item)
+            in questionnaireItem.item!.indexed)
+          childrenAssigner(item, i),
+      ],
+    )''',
       ),
-      body: QuestionnaireListViewRenderer(
-        rendererController: controller,
-        groupItemBuilder: (
-          index,
-          isLastItem,
-          questionnaireItem,
-          childrenAssigner,
-        ) {
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: ExpansionTile(
-              initiallyExpanded: true,
-              leading: CircleAvatar(
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.folder,
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+      subtitle: 'groupItemBuilder with collapsible cards',
+      questionnaire: allItemTypesShowcase,
+      builder:
+          (context, controller) => QuestionnaireListViewRenderer(
+            rendererController: controller,
+            groupItemBuilder: (
+              index,
+              isLastItem,
+              questionnaireItem,
+              childrenAssigner,
+            ) {
+              final theme = Theme.of(context);
+              final items = questionnaireItem.item ?? [];
+
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
                 ),
-              ),
-              title: Text(
-                "${questionnaireItem.text}",
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(
-                '${questionnaireItem.item?.length ?? 0} items',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-              ),
-              children:
-                  questionnaireItem.item != null
-                      ? List.generate(
-                        questionnaireItem.item!.length,
-                        (i) => childrenAssigner(questionnaireItem.item![i], i),
-                      )
-                      : [],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Example page demonstrating custom reference builder with autocomplete
-class CustomReferenceBuilderPage extends StatelessWidget {
-  CustomReferenceBuilderPage({super.key});
-
-  final RendererQuestionnaireController controller =
-      RendererQuestionnaireController(
-        questionnaire: documentUploadQuestionnaire,
-      );
-
-  // Mock data for FHIR resources (in a real app, this would come from a FHIR server)
-  static const List<Map<String, String>> _mockPractitioners = [
-    {'id': 'pract-001', 'name': 'Dr. Sarah Johnson', 'specialty': 'Family Medicine'},
-    {'id': 'pract-002', 'name': 'Dr. Michael Chen', 'specialty': 'Internal Medicine'},
-    {'id': 'pract-003', 'name': 'Dr. Emily Williams', 'specialty': 'Pediatrics'},
-    {'id': 'pract-004', 'name': 'Dr. James Brown', 'specialty': 'Cardiology'},
-    {'id': 'pract-005', 'name': 'Dr. Lisa Davis', 'specialty': 'Dermatology'},
-  ];
-
-  static const List<Map<String, String>> _mockOrganizations = [
-    {'id': 'org-001', 'name': 'City General Hospital', 'type': 'Hospital'},
-    {'id': 'org-002', 'name': 'Downtown Medical Center', 'type': 'Clinic'},
-    {'id': 'org-003', 'name': 'Wellness Pharmacy', 'type': 'Pharmacy'},
-    {'id': 'org-004', 'name': 'LabCorp Diagnostics', 'type': 'Laboratory'},
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Custom Reference Builder'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              final response = controller.generateQuestionnaireResponse();
-              log(response.toString());
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Response logged to console')),
-              );
-            },
-            icon: const Icon(Icons.check),
-          ),
-        ],
-      ),
-      body: QuestionnaireListViewRenderer(
-        rendererController: controller,
-        referenceItemBuilder: (
-          index,
-          isLastItem,
-          referenceController,
-          displayController,
-          selectedResponse,
-          questionnaireItem,
-          onReferenceChanged,
-        ) {
-          final itemText = questionnaireItem.text?.valueString ?? '';
-          final isPractitioner = itemText.toLowerCase().contains('physician') ||
-              itemText.toLowerCase().contains('referral');
-          final isPharmacy = itemText.toLowerCase().contains('pharmacy');
-
-          // Determine which mock data to use based on the item context
-          final mockData = isPharmacy
-              ? _mockOrganizations
-              : isPractitioner
-                  ? _mockPractitioners
-                  : [..._mockPractitioners, ..._mockOrganizations];
-
-          final resourceType = isPharmacy
-              ? 'Organization'
-              : isPractitioner
-                  ? 'Practitioner'
-                  : 'Resource';
-
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Title with icon
-                Row(
-                  children: [
-                    Icon(
-                      isPractitioner
-                          ? Icons.person
-                          : isPharmacy
-                              ? Icons.local_pharmacy
-                              : Icons.link,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 20,
+                child: Card(
+                  child: ExpansionTile(
+                    initiallyExpanded: true,
+                    shape: const Border(),
+                    childrenPadding: const EdgeInsets.only(bottom: 12),
+                    leading: Icon(
+                      Icons.folder_outlined,
+                      color: theme.colorScheme.primary,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        itemText,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
+                    title: Text(
+                      questionnaireItem.text?.valueString ?? '',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    subtitle: Text(
+                      items.length == 1 ? '1 item' : '${items.length} items',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                // Autocomplete field for searching resources
-                Autocomplete<Map<String, String>>(
-                  optionsBuilder: (TextEditingValue textEditingValue) {
-                    if (textEditingValue.text.isEmpty) {
-                      return mockData;
-                    }
-                    return mockData.where((resource) {
-                      final name = resource['name']!.toLowerCase();
-                      final query = textEditingValue.text.toLowerCase();
-                      return name.contains(query);
-                    });
-                  },
-                  displayStringForOption: (option) => option['name']!,
-                  fieldViewBuilder: (context, textController, focusNode, onSubmitted) {
-                    // Sync with the persistent controller
-                    if (textController.text.isEmpty && displayController.text.isNotEmpty) {
-                      textController.text = displayController.text;
-                    }
-                    return TextField(
-                      controller: textController,
-                      focusNode: focusNode,
-                      decoration: InputDecoration(
-                        labelText: 'Search $resourceType',
-                        hintText: 'Type to search...',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: textController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  textController.clear();
-                                  referenceController.clear();
-                                  displayController.clear();
-                                  onReferenceChanged('', '');
-                                },
-                              )
-                            : null,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        filled: true,
-                        fillColor: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest
-                            .withValues(alpha: 0.3),
-                      ),
-                      onSubmitted: (_) => onSubmitted(),
-                    );
-                  },
-                  optionsViewBuilder: (context, onSelected, options) {
-                    return Align(
-                      alignment: Alignment.topLeft,
-                      child: Material(
-                        elevation: 4,
-                        borderRadius: BorderRadius.circular(12),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 250, maxWidth: 350),
-                          child: ListView.builder(
-                            padding: EdgeInsets.zero,
-                            shrinkWrap: true,
-                            itemCount: options.length,
-                            itemBuilder: (context, index) {
-                              final option = options.elementAt(index);
-                              return ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: Theme.of(context)
-                                      .colorScheme
-                                      .primaryContainer,
-                                  child: Text(
-                                    option['name']![0],
-                                    style: TextStyle(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onPrimaryContainer,
-                                    ),
-                                  ),
-                                ),
-                                title: Text(option['name']!),
-                                subtitle: Text(
-                                  option['specialty'] ?? option['type'] ?? '',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600,
-                                  ),
-                                ),
-                                trailing: Text(
-                                  option['id']!,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey.shade500,
-                                    fontFamily: 'monospace',
-                                  ),
-                                ),
-                                onTap: () => onSelected(option),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                  onSelected: (selection) {
-                    final refString = '$resourceType/${selection['id']}';
-                    final displayName = selection['name']!;
-                    referenceController.text = refString;
-                    displayController.text = displayName;
-                    onReferenceChanged(refString, displayName);
-                  },
-                ),
-
-                // Show current selection if exists
-                if (referenceController.text.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.green.shade200),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.check_circle, color: Colors.green.shade600, size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                displayController.text,
-                                style: const TextStyle(fontWeight: FontWeight.w500),
-                              ),
-                              Text(
-                                referenceController.text,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade600,
-                                  fontFamily: 'monospace',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    children: [
+                      for (final (i, item) in items.indexed)
+                        childrenAssigner(item, i),
+                    ],
                   ),
-                ],
-
-                if (!isLastItem) const Divider(height: 24),
-              ],
-            ),
-          );
-        },
-      ),
+                ),
+              );
+            },
+          ),
     );
   }
 }
 
 /// Example page demonstrating custom display builder
 class CustomDisplayBuilderPage extends StatelessWidget {
-  CustomDisplayBuilderPage({super.key});
-
-  final RendererQuestionnaireController controller =
-      RendererQuestionnaireController(
-        questionnaire: clinicalScreeningQuestionnaire,
-      );
+  const CustomDisplayBuilderPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Custom Display Builder'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              final response = controller.generateQuestionnaireResponse();
-              log(response.toString());
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Response logged to console')),
+    return QuestionnaireDemo(
+      title: 'Display builder',
+      code: builderSnippet(
+        'displayItemBuilder',
+        ['questionnaireItem'],
+        '''
+MyBanner(
+      message: '\${questionnaireItem.text}',
+    )''',
+      ),
+      subtitle: 'displayItemBuilder with banners',
+      questionnaire: clinicalScreeningQuestionnaire,
+      builder:
+          (context, controller) => QuestionnaireListViewRenderer(
+            rendererController: controller,
+            displayItemBuilder:
+                (index, isLastItem, questionnaireItem) =>
+                    DisplayBanner(item: questionnaireItem),
+          ),
+    );
+  }
+}
+
+typedef _Resource = ({String id, String name, String detail});
+
+/// Example page demonstrating custom reference builder with autocomplete
+class CustomReferenceBuilderPage extends StatelessWidget {
+  const CustomReferenceBuilderPage({super.key});
+
+  // Mock data for FHIR resources (in a real app, this would come from a FHIR server)
+  static const List<_Resource> _practitioners = [
+    (id: 'pract-001', name: 'Dr. Sarah Johnson', detail: 'Family Medicine'),
+    (id: 'pract-002', name: 'Dr. Michael Chen', detail: 'Internal Medicine'),
+    (id: 'pract-003', name: 'Dr. Emily Williams', detail: 'Pediatrics'),
+    (id: 'pract-004', name: 'Dr. James Brown', detail: 'Cardiology'),
+    (id: 'pract-005', name: 'Dr. Lisa Davis', detail: 'Dermatology'),
+  ];
+
+  static const List<_Resource> _organizations = [
+    (id: 'org-001', name: 'City General Hospital', detail: 'Hospital'),
+    (id: 'org-002', name: 'Downtown Medical Center', detail: 'Clinic'),
+    (id: 'org-003', name: 'Wellness Pharmacy', detail: 'Pharmacy'),
+    (id: 'org-004', name: 'LabCorp Diagnostics', detail: 'Laboratory'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return QuestionnaireDemo(
+      title: 'Reference builder',
+      code: builderSnippet(
+        'referenceItemBuilder',
+        [
+          'referenceController',
+          'displayController',
+          'selectedResponse',
+          'questionnaireItem',
+          'onReferenceChanged',
+        ],
+        '''
+MyResourceSearch(
+      onSelected: (resource) => onReferenceChanged(
+        'Practitioner/\${resource.id}',
+        resource.name,
+      ),
+    )''',
+      ),
+      subtitle: 'referenceItemBuilder with resource search',
+      questionnaire: documentUploadQuestionnaire,
+      builder:
+          (context, controller) => QuestionnaireListViewRenderer(
+            rendererController: controller,
+            referenceItemBuilder: (
+              index,
+              isLastItem,
+              referenceController,
+              displayController,
+              selectedResponse,
+              questionnaireItem,
+              onReferenceChanged,
+            ) {
+              final text =
+                  questionnaireItem.text?.valueString?.toLowerCase() ?? '';
+              final isPharmacy = text.contains('pharmacy');
+
+              return QuestionBlock(
+                item: questionnaireItem,
+                child: _ReferenceSearch(
+                  resourceType: isPharmacy ? 'Organization' : 'Practitioner',
+                  resources: isPharmacy ? _organizations : _practitioners,
+                  referenceController: referenceController,
+                  displayController: displayController,
+                  onReferenceChanged: onReferenceChanged,
+                ),
               );
             },
-            icon: const Icon(Icons.check),
           ),
-        ],
-      ),
-      body: QuestionnaireListViewRenderer(
-        rendererController: controller,
-        displayItemBuilder: (index, isLastItem, questionnaireItem) {
-          final text = questionnaireItem.text?.valueString ?? '';
-          final isWarning = text.toLowerCase().contains('warning');
+    );
+  }
+}
 
-          return Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors:
-                    isWarning
-                        ? [Colors.orange.shade100, Colors.red.shade100]
-                        : [Colors.blue.shade50, Colors.purple.shade50],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color:
-                    isWarning ? Colors.orange.shade300 : Colors.blue.shade200,
-                width: 1,
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  isWarning ? Icons.warning_amber : Icons.info_outline,
-                  color:
-                      isWarning ? Colors.orange.shade700 : Colors.blue.shade700,
-                  size: 24,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    text,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color:
-                          isWarning
-                              ? Colors.orange.shade900
-                              : Colors.blue.shade900,
-                      fontWeight:
-                          isWarning ? FontWeight.w600 : FontWeight.normal,
+class _ReferenceSearch extends StatelessWidget {
+  const _ReferenceSearch({
+    required this.resourceType,
+    required this.resources,
+    required this.referenceController,
+    required this.displayController,
+    required this.onReferenceChanged,
+  });
+
+  final String resourceType;
+  final List<_Resource> resources;
+  final TextEditingController referenceController;
+  final TextEditingController displayController;
+  final Function(String referenceString, String displayName) onReferenceChanged;
+
+  void _select(String reference, String display) {
+    referenceController.text = reference;
+    displayController.text = display;
+    onReferenceChanged(reference, display);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final mutedText = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder:
+              (context, constraints) => Autocomplete<_Resource>(
+                initialValue: TextEditingValue(text: displayController.text),
+                displayStringForOption: (option) => option.name,
+                optionsBuilder: (value) {
+                  final query = value.text.toLowerCase();
+                  return resources.where(
+                    (resource) => resource.name.toLowerCase().contains(query),
+                  );
+                },
+                onSelected:
+                    (option) =>
+                        _select('$resourceType/${option.id}', option.name),
+                fieldViewBuilder:
+                    (context, textController, focusNode, onSubmitted) =>
+                        TextField(
+                          controller: textController,
+                          focusNode: focusNode,
+                          onSubmitted: (_) => onSubmitted(),
+                          decoration: InputDecoration(
+                            hintText: 'Search ${resourceType.toLowerCase()}s',
+                            prefixIcon: const Icon(Icons.search, size: 20),
+                            suffixIcon:
+                                referenceController.text.isEmpty
+                                    ? null
+                                    : IconButton(
+                                      icon: const Icon(Icons.close, size: 20),
+                                      tooltip: 'Clear selection',
+                                      onPressed: () {
+                                        textController.clear();
+                                        _select('', '');
+                                      },
+                                    ),
+                          ),
+                        ),
+                optionsViewBuilder:
+                    (context, onSelected, options) => Align(
+                      alignment: Alignment.topLeft,
+                      child: Material(
+                        elevation: 6,
+                        clipBehavior: Clip.antiAlias,
+                        borderRadius: BorderRadius.circular(8),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: 260,
+                            maxWidth: constraints.maxWidth,
+                          ),
+                          child: ListView(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            shrinkWrap: true,
+                            children: [
+                              for (final option in options)
+                                ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  title: Text(option.name),
+                                  subtitle: Text(
+                                    option.detail,
+                                    style: mutedText,
+                                  ),
+                                  onTap: () => onSelected(option),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+              ),
+        ),
+        if (referenceController.text.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text('Linked to ${referenceController.text}', style: mutedText),
+        ],
+      ],
     );
   }
 }

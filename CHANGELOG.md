@@ -9,12 +9,32 @@ Types of changes
 - `Fixed` for any bug fixes.
 - `Security` in case of vulnerabilities.
 
+### Unreleased
+
+#### Added
+* Default items now append a `*` to the title of required questions.
+
+#### Changed
+* The default date picker accepts dates from 1900 to 2100 instead of only the next 365 days, and reopens on the selected value for `dateTime` items.
+* Question titles share the same style and 16px inset in every renderer, and group headers align with them.
+
+#### Fixed
+* `QuestionnaireSliverDateTimeItem` icon was painted in `onPrimary` and barely visible.
+* `QuestionnaireSliverAttachmentItem` and `QuestionnaireSliverReferenceItem` rendered their title twice.
+* Long options overflowed the single-select drop-down on narrow screens.
+
 ### 1.1.2
 
 #### Added
 * **`questionnaire-optionExclusive` extension support** - honors the FHIR SDC `questionnaire-optionExclusive` extension in multi-select choice items (checkbox lists and the multi-select dropdown). Selecting a master "all"/"none" option clears every other selection, and selecting any normal option clears the exclusive one.
 * **`QuestionnaireAnswerOptionExtensions.isOptionExclusive`** - getter exposing whether an answer option carries the `questionnaire-optionExclusive` extension.
 * **Exclusive-option UI indicator** - exclusive options are suffixed with a `**` marker and a "Options marked with ** are exclusive." legend is shown above multi-select items, making the behavior discoverable to users.
+
+#### Changed
+* `QuestionnaireSliverBooleanItem` options are now labelled "Yes"/"No" instead of "Ja"/"Nein", matching the box variant.
+
+#### Fixed
+* Group cards hid the ink effects of nested tiles, which triggers an assertion on recent Flutter versions.
 
 ### 1.1.1
 

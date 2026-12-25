@@ -26,6 +26,7 @@ class QuestionnaireChoiceItem extends QuestionnaireBaseItem
 
     return BaseDecorator(
       roundBottomBorder: isLastItem,
+      isRequired: isRequired,
       title: itemTextTitle,
       children: buildOptionWidgets(
         context: context,

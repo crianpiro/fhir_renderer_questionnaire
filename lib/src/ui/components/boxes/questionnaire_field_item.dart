@@ -34,6 +34,7 @@ class QuestionnaireFieldItem extends QuestionnaireBaseItem
     return BaseDecorator(
       title: itemTextTitle,
       roundBottomBorder: isLastItem,
+      isRequired: isRequired,
       child: TextFormField(
         controller: localController,
         onChanged: (value) {

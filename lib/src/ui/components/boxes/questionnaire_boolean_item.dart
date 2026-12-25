@@ -41,6 +41,7 @@ class QuestionnaireBooleanItem extends QuestionnaireBaseItem
     return BaseDecorator(
       title: itemTextTitle,
       roundBottomBorder: isLastItem,
+      isRequired: isRequired,
       children: [
         RadioListTile(
           value: true,

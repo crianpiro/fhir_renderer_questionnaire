@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../boxes/questionnaire_reference_item.dart';
-import 'sliver_base_decorator.dart';
 
 /// Sliver version of QuestionnaireReferenceItem.
 ///
@@ -18,12 +17,8 @@ final class QuestionnaireSliverReferenceItem extends QuestionnaireReferenceItem 
   Widget buildQuestionnaireItem(BuildContext context) {
     final boxWidget = super.buildQuestionnaireItem(context);
 
-    return SliverBaseDecorator(
-      title: questionnaireItem.text?.valueString,
-      roundBottomBorder: isLastItem,
-      child: SliverToBoxAdapter(
-        child: boxWidget,
-      ),
+    return SliverToBoxAdapter(
+      child: boxWidget,
     );
   }
 }

@@ -47,7 +47,7 @@ void main() {
 
       // Precondition: the offending item has never been built, so the widget
       // tree holds nothing about it.
-      expect(find.text('Last question'), findsNothing);
+      expect(find.text('Last question *'), findsNothing);
       expect(controller.indexedItems.containsKey('last'), isFalse);
 
       controller.generateQuestionnaireResponse();
@@ -61,7 +61,7 @@ void main() {
       );
       // Revealed through the primary scroll controller, without the host
       // having supplied one.
-      expect(find.text('Last question'), findsOneWidget);
+      expect(find.text('Last question *'), findsOneWidget);
 
       controller.dispose();
     });
@@ -79,12 +79,12 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.text('Last question'), findsNothing);
+      expect(find.text('Last question *'), findsNothing);
 
       controller.generateQuestionnaireResponse();
       await tester.pumpAndSettle();
 
-      expect(find.text('Last question'), findsOneWidget);
+      expect(find.text('Last question *'), findsOneWidget);
 
       controller.dispose();
     });

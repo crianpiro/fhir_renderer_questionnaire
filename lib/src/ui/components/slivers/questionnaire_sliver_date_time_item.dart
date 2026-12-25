@@ -26,6 +26,7 @@ final class QuestionnaireSliverDateTimeItem extends QuestionnaireDateTimeItem {
     return SliverBaseDecorator(
       title: questionnaireItem.text?.valueString,
       roundBottomBorder: isLastItem,
+      isRequired: isRequired,
       child: SliverToBoxAdapter(
         child: ElevatedButton(
           style: ButtonStyle(
@@ -59,7 +60,7 @@ final class QuestionnaireSliverDateTimeItem extends QuestionnaireDateTimeItem {
                 padding: const EdgeInsets.only(right: 5),
                 child: getItemIcon(
                   questionnaireItem.type,
-                  Theme.of(context).colorScheme.onPrimary,
+                  Theme.of(context).colorScheme.primary,
                 ),
               ),
               Text(displayText),

@@ -8,6 +8,7 @@ final class SliverBaseDecorator extends BaseDecorator {
     required super.title,
     required super.roundBottomBorder,
     super.child,
+    super.isRequired,
     super.children,
     super.useNotImplementedStyle,
     super.key,
@@ -27,17 +28,11 @@ final class SliverBaseDecorator extends BaseDecorator {
         ),
       ),
       sliver: SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: BaseDecorator.contentPadding,
         sliver: SliverMainAxisGroup(
           slivers: [
             SliverToBoxAdapter(
-              child: Text(
-                title ?? "",
-                style: useNotImplementedStyle
-                    ? QuestionnaireStyles.itemTitleStyle(context)?.copyWith(
-                        color: Theme.of(context).colorScheme.onErrorContainer)
-                    : QuestionnaireStyles.itemTitleStyle(context),
-              ),
+              child: buildTitle(context),
             ),
             if (hasContent)
               const SliverToBoxAdapter(child: SizedBox(height: 6)),

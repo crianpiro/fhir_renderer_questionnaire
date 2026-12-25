@@ -122,6 +122,10 @@ mixin DateTimeValueMixin {
     QuestionnaireItem questionnaireItem,
     QuestionnaireResponseItem? currentResponseItem,
   ) async {
+    final currentAnswer = currentResponseItem?.answer?.firstOrNull;
+    final currentValue = currentAnswer?.valueDate?.valueDateTime ??
+        currentAnswer?.valueDateTime?.valueDateTime;
+
     DateTime? selectedDate;
     TimeOfDay? selectedTime;
 
@@ -131,10 +135,9 @@ mixin DateTimeValueMixin {
         questionnaireItem.type == QuestionnaireItemType.date) {
       selectedDate = await showDatePicker(
         context: context,
-        initialDate:
-            currentResponseItem?.answer?.firstOrNull?.valueDate?.valueDateTime,
-        firstDate: DateTime.now(),
-        lastDate: DateTime.now().add(const Duration(days: 365)),
+        initialDate: currentValue,
+        firstDate: DateTime(1900),
+        lastDate: DateTime(2100, 12, 31),
       );
 
       if (selectedDate != null) {
@@ -149,8 +152,7 @@ mixin DateTimeValueMixin {
       selectedTime = await showTimePicker(
         context: context,
         initialTime: TimeOfDay.fromDateTime(
-          currentResponseItem?.answer?.firstOrNull?.valueDate?.valueDateTime ??
-              DateTime.now(),
+          currentValue ?? DateTime.now(),
         ),
       );
 

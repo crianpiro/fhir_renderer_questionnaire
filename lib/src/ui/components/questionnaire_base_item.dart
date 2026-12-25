@@ -31,6 +31,8 @@ abstract class QuestionnaireBaseItem extends StatelessWidget {
   String? get itemLinkId => questionnaireItem.linkId.valueString;
   String? get itemTextTitle => questionnaireItem.text?.valueString;
 
+  bool get isRequired => questionnaireItem.required_?.valueBoolean ?? false;
+
   FocusNode assignFocusNode(
       InheritedQuestionnaireRenderer inheritedQuestionnaireRenderer) {
     return inheritedQuestionnaireRenderer

@@ -1,11 +1,11 @@
 {
-    "name": "example",
-    "short_name": "example",
+    "name": "FHIR Questionnaire Renderer",
+    "short_name": "FHIR Renderer",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0B7A75",
+    "theme_color": "#0B7A75",
+    "description": "Live examples of fhir_renderer_questionnaire, a Flutter package that renders FHIR R4 Questionnaires.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

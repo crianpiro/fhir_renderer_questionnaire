@@ -26,6 +26,7 @@ final class QuestionnaireSliverBooleanItem extends QuestionnaireBooleanItem {
     return SliverBaseDecorator(
       title: questionnaireItem.text?.valueString,
       roundBottomBorder: isLastItem,
+      isRequired: isRequired,
       children: [
         SliverToBoxAdapter(
           child: RadioListTile(
