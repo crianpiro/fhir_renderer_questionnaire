@@ -89,7 +89,7 @@ void main() {
         if (size == _phone) await tester.tap(find.byTooltip('View code'));
         await tester.pumpAndSettle();
         expect(find.textContaining('rendererController'), findsOneWidget);
-        await tester.tap(find.text('Edit questionnaire'));
+        await tester.tap(find.text('Edit FHIR Definition'));
         await tester.pumpAndSettle();
         expect(find.textContaining('"Questionnaire"'), findsOneWidget);
         if (size == _phone) await tester.tapAt(const Offset(180, 10));
@@ -135,7 +135,7 @@ void main() {
   testWidgets('follows the edited questionnaire', (tester) async {
     _useSize(tester, _desktop);
     await _pumpDemographics(tester);
-    await tester.tap(find.text('Edit questionnaire'));
+    await tester.tap(find.text('Edit FHIR Definition'));
     await tester.pumpAndSettle();
     final editor = find.byWidgetPredicate(
       (w) => w is TextField && w.controller is CodeEditingController,
@@ -206,7 +206,7 @@ void main() {
     await _pumpDemographics(tester);
     await tester.tap(find.byTooltip('View code'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Edit questionnaire'));
+    await tester.tap(find.text('Edit FHIR Definition'));
     await tester.pumpAndSettle();
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     await tester.enterText(

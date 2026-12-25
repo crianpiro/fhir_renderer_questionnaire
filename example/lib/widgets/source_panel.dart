@@ -33,7 +33,10 @@ class SourcePanel extends StatelessWidget {
       child: Column(
         children: [
           const TabBar(
-            tabs: [Tab(text: 'Flutter code'), Tab(text: 'Edit questionnaire')],
+            tabs: [
+              Tab(text: 'Flutter code'),
+              Tab(text: 'Edit FHIR Definition'),
+            ],
           ),
           Expanded(
             child: TabBarView(
