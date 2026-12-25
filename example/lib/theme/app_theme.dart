@@ -6,16 +6,19 @@ import 'package:flutter/material.dart';
 /// so most of the look of the default items is defined here rather than through
 /// custom builders.
 abstract final class AppTheme {
-  static const Color _primary = Color(0xFF0F5C6E);
-  static const Color _ink = Color(0xFF17242B);
-  static const Color _mutedInk = Color(0xFF55656F);
-  static const Color _canvas = Color(0xFFF4F7F9);
-  static const Color _subtle = Color(0xFFF9FBFC);
-  static const Color _outline = Color(0xFFB9C5CD);
-  static const Color _hairline = Color(0xFFDFE6EA);
+  static const String fontFamily = 'Figtree';
+  static const String monoFontFamily = 'IBM Plex Mono';
 
-  static const double radius = 12;
-  static const double controlRadius = 8;
+  static const Color _primary = Color(0xFF0B7A75);
+  static const Color _ink = Color(0xFF1D2B36);
+  static const Color _mutedInk = Color(0xFF566573);
+  static const Color _canvas = Color(0xFFFBF9F5);
+  static const Color _subtle = Color(0xFFFDFCFA);
+  static const Color _outline = Color(0xFFC9CFD3);
+  static const Color _hairline = Color(0xFFE9E5DD);
+
+  static const double radius = 20;
+  static const double controlRadius = 12;
 
   /// Widest a form is allowed to grow before it is centered.
   static const double formMaxWidth = 760;
@@ -26,10 +29,10 @@ abstract final class AppTheme {
     final colorScheme = ColorScheme.fromSeed(seedColor: _primary).copyWith(
       primary: _primary,
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFFDCEDF1),
-      onPrimaryContainer: const Color(0xFF0A4351),
-      secondaryContainer: const Color(0xFFDCEDF1),
-      onSecondaryContainer: const Color(0xFF0A4351),
+      primaryContainer: const Color(0xFFDDF3EF),
+      onPrimaryContainer: const Color(0xFF075450),
+      secondaryContainer: const Color(0xFFDDF3EF),
+      onSecondaryContainer: const Color(0xFF075450),
       surface: Colors.white,
       onSurface: _ink,
       onSurfaceVariant: _mutedInk,
@@ -37,22 +40,34 @@ abstract final class AppTheme {
       surfaceContainerLow: Colors.white,
       surfaceContainer: _subtle,
       surfaceContainerHigh: Colors.white,
-      surfaceContainerHighest: const Color(0xFFEDF2F5),
+      surfaceContainerHighest: const Color(0xFFF3F0EA),
       outline: _outline,
       outlineVariant: _hairline,
       surfaceTint: Colors.transparent,
       // Group cards use the shadow color at a fixed opacity, a light slate
       // keeps that elevation subtle.
-      shadow: const Color(0xFF9DB0BB),
+      shadow: const Color(0xFFB9B2A5),
     );
 
-    final base = ThemeData(useMaterial3: true, colorScheme: colorScheme);
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      fontFamily: fontFamily,
+    );
     final textTheme = base.textTheme
         .apply(bodyColor: _ink, displayColor: _ink)
         .copyWith(
-          headlineMedium: base.textTheme.headlineMedium?.copyWith(
+          displaySmall: base.textTheme.displaySmall?.copyWith(
+            color: _ink,
+            fontSize: 40,
+            height: 1.12,
             fontWeight: FontWeight.w700,
-            letterSpacing: -0.5,
+            letterSpacing: -1,
+          ),
+          headlineSmall: base.textTheme.headlineSmall?.copyWith(
+            color: _ink,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
           ),
           titleLarge: base.textTheme.titleLarge?.copyWith(
             color: _ink,
@@ -71,7 +86,12 @@ abstract final class AppTheme {
     final controlShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(controlRadius),
     );
-    const buttonText = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
+    const actionShape = StadiumBorder();
+    const buttonText = TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+    );
 
     OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
         OutlineInputBorder(
@@ -88,13 +108,12 @@ abstract final class AppTheme {
         thickness: 1,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
+        backgroundColor: _canvas,
         foregroundColor: _ink,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleSpacing: 4,
-        shape: Border(bottom: BorderSide(color: _hairline)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -113,17 +132,17 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 46),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: controlShape,
+          minimumSize: const Size(64, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          shape: actionShape,
           textStyle: buttonText,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(64, 46),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: controlShape,
+          minimumSize: const Size(64, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          shape: actionShape,
           side: const BorderSide(color: _outline),
           textStyle: buttonText,
         ),
@@ -149,7 +168,7 @@ abstract final class AppTheme {
           selectedForegroundColor: colorScheme.onPrimaryContainer,
           side: const BorderSide(color: _outline),
           shape: controlShape,
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: buttonText.copyWith(fontSize: 14),
         ),
       ),
       // Radio and checkbox options.
@@ -158,7 +177,14 @@ abstract final class AppTheme {
         horizontalTitleGap: 8,
         minVerticalPadding: 4,
         minTileHeight: 44,
-        titleTextStyle: TextStyle(fontSize: 15, color: _ink),
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 15,
+          color: _ink,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(controlRadius)),
+        ),
       ),
       expansionTileTheme: const ExpansionTileThemeData(
         tilePadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -179,4 +205,17 @@ abstract final class AppTheme {
       ),
     );
   }
+}
+
+/// Soft tint that gives each part of the showcase its own identity.
+enum Accent {
+  teal(Color(0xFF0B7A75), Color(0xFFDDF3EF)),
+  indigo(Color(0xFF4C55C4), Color(0xFFE8EAFB)),
+  coral(Color(0xFFC2492A), Color(0xFFFDE9E2)),
+  amber(Color(0xFF8A5B00), Color(0xFFFCF0D2));
+
+  const Accent(this.foreground, this.background);
+
+  final Color foreground;
+  final Color background;
 }

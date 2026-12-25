@@ -3,13 +3,18 @@ import 'package:example/main.dart';
 import 'package:example/theme/app_theme.dart';
 import 'package:example/views/custom_builder_examples.dart';
 import 'package:example/views/questionnaire_example_page.dart';
+import 'package:example/widgets/live_preview.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _phone = Size(360, 740);
 const _desktop = Size(1440, 900);
 
 const _titles = [
+  'List view',
+  'Page view',
+  'Slivers view',
   'Patient Demographics',
   'Health Assessment',
   'Clinical Screening',
@@ -33,10 +38,6 @@ void _useSize(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  if (size != _phone) return;
-  // Glyphs of the test font are about twice as wide as those of real fonts.
-  tester.platformDispatcher.textScaleFactorTestValue = 0.6;
-  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
 Future<void> _pumpDemographics(WidgetTester tester) => tester.pumpWidget(
@@ -49,7 +50,25 @@ Future<void> _pumpDemographics(WidgetTester tester) => tester.pumpWidget(
   ),
 );
 
+/// Loads the bundled fonts: glyphs of the test font are twice as wide.
+Future<void> _loadFonts() async {
+  const fonts = {
+    AppTheme.fontFamily: ['Regular', 'Medium', 'SemiBold', 'Bold'],
+    AppTheme.monoFontFamily: ['Regular'],
+  };
+  for (final MapEntry(key: family, value: weights) in fonts.entries) {
+    final loader = FontLoader(family);
+    for (final weight in weights) {
+      final file = '${family.replaceAll(' ', '')}-$weight.ttf';
+      loader.addFont(rootBundle.load('assets/fonts/$file'));
+    }
+    await loader.load();
+  }
+}
+
 void main() {
+  setUpAll(_loadFonts);
+
   // A layout overflow fails these tests.
   for (final (name, size) in [('phone', _phone), ('desktop', _desktop)]) {
     for (final title in _titles) {
@@ -58,16 +77,24 @@ void main() {
         await tester.pumpWidget(const MyApp());
 
         await tester.scrollUntilVisible(
-          find.text(title),
-          200,
+          find.text(title).hitTestable(),
+          150,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.ensureVisible(find.text(title));
         await tester.pumpAndSettle();
         await tester.tap(find.text(title));
         await tester.pumpAndSettle();
 
-        for (final renderer in ['Pages', 'Slivers']) {
+        if (size == _phone) await tester.tap(find.byTooltip('View code'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('rendererController'), findsOneWidget);
+        await tester.tap(find.text('Questionnaire'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('"Questionnaire"'), findsOneWidget);
+        if (size == _phone) await tester.tapAt(const Offset(180, 10));
+        await tester.pumpAndSettle();
+
+        for (final renderer in ['Pages', 'Slivers', 'List']) {
           if (find.text(renderer).evaluate().isEmpty) continue;
           await tester.tap(find.text(renderer));
           await tester.pumpAndSettle();
@@ -75,7 +102,7 @@ void main() {
 
         await tester.tap(find.text('Review response'));
         await tester.pumpAndSettle();
-        expect(find.text('Questionnaire response'), findsOneWidget);
+        expect(find.text('Your response'), findsOneWidget);
 
         await tester.tap(find.text('FHIR JSON'));
         await tester.pumpAndSettle();
@@ -84,12 +111,35 @@ void main() {
     }
   }
 
+  testWidgets('live preview shows the response to its form', (tester) async {
+    _useSize(tester, _desktop);
+    await tester.pumpWidget(const MyApp());
+    final top = tester.getTopLeft(find.byType(LivePreview)).dy;
+    await tester.enterText(find.byType(TextField).first, 'Ada');
+    await tester.pump();
+    await tester.tap(find.text('Unwell').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tell us a bit more'), findsOneWidget);
+    // Focusing a question must not move the page.
+    expect(tester.getTopLeft(find.byType(LivePreview)).dy, top);
+
+    await tester.tap(find.text('Response'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('"Ada"'), findsOneWidget);
+    expect(find.textContaining('"unwell"'), findsOneWidget);
+  });
+
   testWidgets('reports missing required answers', (tester) async {
     _useSize(tester, _desktop);
     await _pumpDemographics(tester);
     await tester.tap(find.text('Review response'));
     await tester.pumpAndSettle();
-    expect(find.text('8 required questions are missing'), findsOneWidget);
+    expect(
+      find.text('Almost there: 8 required answers are missing'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
@@ -97,7 +147,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Review response'));
     await tester.pumpAndSettle();
-    expect(find.text('7 required questions are missing'), findsOneWidget);
+    expect(
+      find.text('Almost there: 7 required answers are missing'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('keeps answers when switching renderer', (tester) async {

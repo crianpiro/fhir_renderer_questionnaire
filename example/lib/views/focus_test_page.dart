@@ -1,6 +1,7 @@
 import 'package:example/data/focus_enable_test_mock.dart';
 import 'package:example/widgets/demo_scaffold.dart';
 import 'package:example/widgets/question_block.dart';
+import 'package:example/widgets/source_panel.dart';
 import 'package:fhir_renderer_questionnaire/fhir_renderer_questionnaire.dart';
 import 'package:flutter/material.dart';
 
@@ -13,6 +14,9 @@ class FocusTestPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return QuestionnaireDemo(
       title: 'Focus & EnableWhen',
+      code: rendererSnippet('QuestionnaireSliversViewRenderer', {
+        'fieldItemBuilder': '(...) => SliverToBoxAdapter(child: ...)',
+      }),
       subtitle: 'Slivers renderer with a custom fieldItemBuilder',
       questionnaire: focusAndEnableWhenTest,
       builder:

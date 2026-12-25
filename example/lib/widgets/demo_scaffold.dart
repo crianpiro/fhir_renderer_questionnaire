@@ -1,33 +1,41 @@
 import 'package:example/theme/app_theme.dart';
 import 'package:example/widgets/response_sheet.dart';
+import 'package:example/widgets/source_panel.dart';
 import 'package:fhir_r4/fhir_r4.dart';
 import 'package:fhir_renderer_questionnaire/fhir_renderer_questionnaire.dart';
 import 'package:flutter/material.dart';
 
-/// Shared chrome of every demo: app bar, optional [header], a width-limited
-/// form and a bottom [actions] bar.
+/// Shared layout of every demo: the form with its [actions] and, next to it on
+/// wide screens or in a sheet on small ones, the [source] behind it.
 class DemoScaffold extends StatelessWidget {
   const DemoScaffold({
     super.key,
     required this.title,
     required this.body,
     required this.actions,
+    required this.source,
     this.subtitle,
     this.header,
   });
+
+  static const double _sourceBreakpoint = 1120;
 
   final String title;
   final String? subtitle;
   final Widget? header;
   final Widget body;
   final Widget actions;
+  final SourcePanel source;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final showSource = MediaQuery.sizeOf(context).width >= _sourceBreakpoint;
+    final isTyping = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 64,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -42,60 +50,63 @@ class DemoScaffold extends StatelessWidget {
               ),
           ],
         ),
-      ),
-      body: Column(
-        children: [
-          if (header != null)
-            _Bar(border: const Border(bottom: BorderSide()), child: header!),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppTheme.formMaxWidth,
-                ),
-                child: body,
+        actions: [
+          if (!showSource)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IconButton.filledTonal(
+                onPressed: () => SourcePanel.showSheet(context, source),
+                tooltip: 'View code',
+                icon: const Icon(Icons.code_rounded),
               ),
             ),
-          ),
         ],
       ),
-      bottomNavigationBar: _Bar(
-        border: const Border(top: BorderSide()),
-        child: SafeArea(top: false, child: actions),
+      body: Row(
+        children: [
+          Expanded(
+            child: Column(
+              children: [
+                if (header != null) _FormWidth(child: header!),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppTheme.formMaxWidth,
+                      ),
+                      child: body,
+                    ),
+                  ),
+                ),
+                // Leaves the space to the form while the keyboard is open.
+                if (!isTyping)
+                  SafeArea(top: false, child: _FormWidth(child: actions)),
+              ],
+            ),
+          ),
+          if (showSource)
+            Container(
+              width: 500,
+              margin: const EdgeInsets.fromLTRB(4, 4, 20, 20),
+              child: Card(child: source),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _Bar extends StatelessWidget {
-  const _Bar({required this.border, required this.child});
+class _FormWidth extends StatelessWidget {
+  const _FormWidth({required this.child});
 
-  final Border border;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    BorderSide tint(BorderSide side) =>
-        side == BorderSide.none
-            ? side
-            : side.copyWith(color: colorScheme.outlineVariant);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(top: tint(border.top), bottom: tint(border.bottom)),
-      ),
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppTheme.formMaxWidth),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: child,
-          ),
-        ),
-      ),
+    return Container(
+      constraints: const BoxConstraints(maxWidth: AppTheme.formMaxWidth),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: child,
     );
   }
 }
@@ -129,12 +140,14 @@ class QuestionnaireDemo extends StatefulWidget {
     required this.title,
     required this.subtitle,
     required this.questionnaire,
+    required this.code,
     required this.builder,
   });
 
   final String title;
   final String subtitle;
   final Questionnaire questionnaire;
+  final String code;
   final Widget Function(
     BuildContext context,
     RendererQuestionnaireController controller,
@@ -160,6 +173,10 @@ class _QuestionnaireDemoState extends State<QuestionnaireDemo> {
     return DemoScaffold(
       title: widget.title,
       subtitle: widget.subtitle,
+      source: SourcePanel(
+        code: widget.code,
+        questionnaire: widget.questionnaire,
+      ),
       body: widget.builder(context, _controller),
       actions: SizedBox(
         width: double.infinity,

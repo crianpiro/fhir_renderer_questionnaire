@@ -1,3 +1,4 @@
+import 'package:example/theme/app_theme.dart';
 import 'package:example/widgets/question_block.dart';
 import 'package:fhir_r4/fhir_r4.dart';
 import 'package:flutter/material.dart';
@@ -25,7 +26,7 @@ class DateTimeField extends StatelessWidget {
     return QuestionBlock(
       item: item,
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         onTap: () async {
           final answer = await _pick(context, type, selected);
           if (answer != null) onAnswerChanged(answer);

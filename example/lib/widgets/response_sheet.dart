@@ -1,10 +1,8 @@
-import 'dart:convert';
-
+import 'package:example/widgets/code_view.dart';
 import 'package:example/widgets/status_banner.dart';
 import 'package:fhir_r4/fhir_r4.dart';
 import 'package:fhir_renderer_questionnaire/fhir_renderer_questionnaire.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 /// Presents a generated [response] as a readable summary and as FHIR JSON.
 Future<void> showResponseSheet(
@@ -104,7 +102,7 @@ class _ResponseSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Questionnaire response',
+                    'Your response',
                     style: theme.textTheme.titleLarge,
                   ),
                 ),
@@ -122,10 +120,10 @@ class _ResponseSheet extends StatelessWidget {
               tone: missing == 0 ? StatusTone.success : StatusTone.warning,
               title:
                   missing == 0
-                      ? 'All required questions answered'
+                      ? 'All set! Every required question is answered'
                       : missing == 1
-                      ? '1 required question is missing'
-                      : '$missing required questions are missing',
+                      ? 'Almost there: 1 required answer is missing'
+                      : 'Almost there: $missing required answers are missing',
               message: '$answered of ${questions.length} questions answered',
             ),
           ),
@@ -138,7 +136,10 @@ class _ResponseSheet extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                   children: [for (final entry in entries) _SummaryRow(entry)],
                 ),
-                _JsonView(response: response),
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: CodeView.json(response.toJson()),
+                ),
               ],
             ),
           ),
@@ -211,90 +212,6 @@ class _SummaryRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _JsonView extends StatelessWidget {
-  const _JsonView({required this.response});
-
-  final QuestionnaireResponse response;
-
-  static const _encoder = JsonEncoder.withIndent('  ');
-
-  /// Shortens long strings: laying out a Base64 attachment would freeze the UI.
-  static Object? _shorten(Object? json) => switch (json) {
-    final Map map => {
-      for (final entry in map.entries) entry.key: _shorten(entry.value),
-    },
-    final List list => [for (final value in list) _shorten(value)],
-    final String text when text.length > 500 =>
-      '${text.substring(0, 60)}… (${text.length} characters)',
-    _ => json,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: SelectableText(
-                _encoder.convert(_shorten(response.toJson())),
-                style: const TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: 12.5,
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: _CopyButton(text: () => _encoder.convert(response.toJson())),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Copies [text] and confirms in place, as a snack bar would be hidden behind
-/// the sheet.
-class _CopyButton extends StatefulWidget {
-  const _CopyButton({required this.text});
-
-  final String Function() text;
-
-  @override
-  State<_CopyButton> createState() => _CopyButtonState();
-}
-
-class _CopyButtonState extends State<_CopyButton> {
-  bool _copied = false;
-
-  Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.text()));
-    if (mounted) setState(() => _copied = true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: _copy,
-      icon: Icon(_copied ? Icons.check : Icons.copy, size: 18),
-      label: Text(_copied ? 'Copied' : 'Copy JSON'),
     );
   }
 }

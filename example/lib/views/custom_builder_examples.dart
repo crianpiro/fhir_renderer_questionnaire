@@ -3,6 +3,7 @@ import 'package:example/widgets/date_time_field.dart';
 import 'package:example/widgets/demo_scaffold.dart';
 import 'package:example/widgets/question_block.dart';
 import 'package:example/widgets/segmented_choice.dart';
+import 'package:example/widgets/source_panel.dart';
 import 'package:fhir_r4/fhir_r4.dart';
 import 'package:fhir_renderer_questionnaire/fhir_renderer_questionnaire.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,16 @@ class CustomChoiceBuilderPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return QuestionnaireDemo(
       title: 'Choice builder',
+      code: builderSnippet(
+        'choiceItemBuilder',
+        ['selectedResponse', 'questionnaireItem', 'onAnswerOptionSelected'],
+        '''
+MySegmentedButtons(
+      options: questionnaireItem.answerOption,
+      selected: selectedResponse?.answer,
+      onSelected: onAnswerOptionSelected,
+    )''',
+      ),
       subtitle: 'choiceItemBuilder with segmented buttons',
       questionnaire: patientDemographicsQuestionnaire,
       builder:
@@ -28,27 +39,15 @@ class CustomChoiceBuilderPage extends StatelessWidget {
               onAnswerOptionSelected,
             ) {
               final options = questionnaireItem.answerOption ?? [];
-              final selectedCode =
-                  selectedResponse
-                      ?.answer
-                      ?.firstOrNull
-                      ?.valueCoding
-                      ?.code
-                      ?.valueString;
 
               return QuestionBlock(
                 item: questionnaireItem,
                 child: SegmentedChoice<QuestionnaireAnswerOption>(
                   values: options,
-                  selectedValue:
-                      options
-                          .where(
-                            (option) =>
-                                selectedCode != null &&
-                                option.valueCoding?.code?.valueString ==
-                                    selectedCode,
-                          )
-                          .firstOrNull,
+                  selectedValue: selectedOption(
+                    questionnaireItem,
+                    selectedResponse,
+                  ),
                   valueNameResolver:
                       (value) => "${value.valueCoding?.display?.valueString}",
                   enabled: true,
@@ -69,6 +68,17 @@ class CustomBooleanBuilderPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return QuestionnaireDemo(
       title: 'Boolean builder',
+      code: builderSnippet(
+        'boolItemBuilder',
+        ['selectedResponse', 'questionnaireItem', 'onAnswerChanged'],
+        '''
+SwitchListTile(
+      title: Text('\${questionnaireItem.text}'),
+      value: selectedResponse?.answer?.first
+              .valueBoolean?.valueBoolean ?? false,
+      onChanged: onAnswerChanged,
+    )''',
+      ),
       subtitle: 'boolItemBuilder with switches',
       questionnaire: clinicalScreeningQuestionnaire,
       builder:
@@ -128,6 +138,23 @@ class CustomFieldBuilderPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return QuestionnaireDemo(
       title: 'Field builder',
+      code: builderSnippet(
+        'fieldItemBuilder',
+        [
+          'fieldController',
+          'selectedResponse',
+          'questionnaireItem',
+          'onAnswerChanged',
+        ],
+        '''
+TextField(
+      controller: fieldController,
+      onChanged: onAnswerChanged,
+      decoration: InputDecoration(
+        labelText: '\${questionnaireItem.text}',
+      ),
+    )''',
+      ),
       subtitle: 'fieldItemBuilder with hints and required markers',
       questionnaire: patientDemographicsQuestionnaire,
       builder:
@@ -174,6 +201,16 @@ class CustomDateTimeBuilderPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return QuestionnaireDemo(
       title: 'Date & time builder',
+      code: builderSnippet(
+        'dateTimeItemBuilder',
+        ['selectedResponse', 'questionnaireItem', 'onAnswerChanged'],
+        '''
+MyDateTimeField(
+      item: questionnaireItem,
+      selectedResponse: selectedResponse,
+      onAnswerChanged: onAnswerChanged,
+    )''',
+      ),
       subtitle: 'dateTimeItemBuilder with field-style pickers',
       questionnaire: appointmentBookingQuestionnaire,
       builder:
@@ -205,6 +242,19 @@ class CustomGroupBuilderPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return QuestionnaireDemo(
       title: 'Group builder',
+      code: builderSnippet(
+        'groupItemBuilder',
+        ['questionnaireItem', 'childrenAssigner'],
+        '''
+ExpansionTile(
+      title: Text('\${questionnaireItem.text}'),
+      children: [
+        for (final (i, item)
+            in questionnaireItem.item!.indexed)
+          childrenAssigner(item, i),
+      ],
+    )''',
+      ),
       subtitle: 'groupItemBuilder with collapsible cards',
       questionnaire: allItemTypesShowcase,
       builder:
@@ -264,6 +314,14 @@ class CustomDisplayBuilderPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return QuestionnaireDemo(
       title: 'Display builder',
+      code: builderSnippet(
+        'displayItemBuilder',
+        ['questionnaireItem'],
+        '''
+MyBanner(
+      message: '\${questionnaireItem.text}',
+    )''',
+      ),
       subtitle: 'displayItemBuilder with banners',
       questionnaire: clinicalScreeningQuestionnaire,
       builder:
@@ -303,6 +361,23 @@ class CustomReferenceBuilderPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return QuestionnaireDemo(
       title: 'Reference builder',
+      code: builderSnippet(
+        'referenceItemBuilder',
+        [
+          'referenceController',
+          'displayController',
+          'selectedResponse',
+          'questionnaireItem',
+          'onReferenceChanged',
+        ],
+        '''
+MyResourceSearch(
+      onSelected: (resource) => onReferenceChanged(
+        'Practitioner/\${resource.id}',
+        resource.name,
+      ),
+    )''',
+      ),
       subtitle: 'referenceItemBuilder with resource search',
       questionnaire: documentUploadQuestionnaire,
       builder:

@@ -1,6 +1,7 @@
 import 'package:example/widgets/date_time_field.dart';
 import 'package:example/widgets/demo_scaffold.dart';
 import 'package:example/widgets/question_block.dart';
+import 'package:example/widgets/source_panel.dart';
 import 'package:fhir_r4/fhir_r4.dart';
 import 'package:fhir_renderer_questionnaire/fhir_renderer_questionnaire.dart';
 import 'package:flutter/material.dart';
@@ -114,6 +115,7 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
     return DemoScaffold(
       title: widget.title,
       subtitle: widget.questionnaire.description?.valueString,
+      source: SourcePanel(code: _snippet, questionnaire: widget.questionnaire),
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -150,6 +152,29 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
       actions: isPaged ? _buildPageActions() : _buildReviewAction(),
     );
   }
+
+  String get _snippet => switch (_selectedRenderer) {
+    RendererType.listView => rendererSnippet('QuestionnaireListViewRenderer', {
+      'useExpansibleGroups': 'true',
+      ..._optionalBuilders,
+    }),
+    RendererType.pageView => rendererSnippet(
+      'QuestionnairePageViewRenderer',
+      _optionalBuilders,
+    ),
+    RendererType.slivers => rendererSnippet(
+      'QuestionnaireSliversViewRenderer',
+      {'groupItemBuilder': _stickyHeaderSnippet, ..._optionalBuilders},
+    ),
+  };
+
+  static const _stickyHeaderSnippet = '(...) => MyStickySection(...)';
+
+  static const _optionalBuilders = {
+    '// Optional, there are defaults\n  displayItemBuilder':
+        '(...) => MyBanner(...)',
+    'dateTimeItemBuilder': '(...) => MyDateTimeField(...)',
+  };
 
   Widget _buildReviewAction() => SizedBox(
     width: double.infinity,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 enum StatusTone {
-  info(Icons.info_outline, Color(0xFF0F5C6E), Color(0xFFEAF4F7)),
+  info(Icons.info_outline, Color(0xFF075450), Color(0xFFE6F5F2)),
   success(Icons.check_circle_outline, Color(0xFF1B6B45), Color(0xFFE8F5EE)),
   warning(Icons.warning_amber_rounded, Color(0xFF8A4B08), Color(0xFFFDF3E3));
 
@@ -31,8 +31,7 @@ class StatusBanner extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: tone.background,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: tone.foreground.withValues(alpha: 0.25)),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
