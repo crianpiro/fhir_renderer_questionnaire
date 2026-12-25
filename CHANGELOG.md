@@ -9,16 +9,29 @@ Types of changes
 - `Fixed` for any bug fixes.
 - `Security` in case of vulnerabilities.
 
-### Unreleased
+### 1.2.0
 
 #### Added
+* **`RendererQuestionnaireController.validate()`** - returns every missing required answer and every malformed text answer as a list of `QuestionnaireFinding`, in document order and without side effects. Covers questions that have not been rendered yet and skips those disabled by `enableWhen`. Also available without a controller through `QuestionnaireValidator`.
+* **`RendererQuestionnaireController.revealFinding()`** - scrolls or pages to the question behind a finding, even when it has not been built yet.
+* **`RendererQuestionnaireController.lastFindings`** - the problems found by the latest `generateQuestionnaireResponse()` call.
+* **`RendererQuestionnaireController.isModified`** - whether the user has changed any answer. `updateQuestionnaireResponse()` resets it, so hosts can skip autosaving untouched forms.
+* **`RendererQuestionnaireController.currentQuestionnaireResponse`** - the response as it currently stands in the renderer.
+* **`QuestionnaireItemDisplayExtensions.displayTitle`** - the text of an item, or its first code when it has none.
 * Default items now append a `*` to the title of required questions.
 
 #### Changed
+* `generateQuestionnaireResponse()` reveals the first problem anywhere in the questionnaire, including malformed answers. Before, it only focused missing answers that were already rendered.
+* The default items share one style: softer card shadows, an accent bar before group titles, dividers between the questions of a group, denser options and fields, and colors taken from the theme.
+* Question titles use `onSurface` instead of `primary`, share the same style and 16px inset in every renderer, and group headers align with them.
+* `QuestionnaireSliverBooleanItem` options are now labelled "Yes"/"No" instead of "Ja"/"Nein", matching the box variant.
 * The default date picker accepts dates from 1900 to 2100 instead of only the next 365 days, and reopens on the selected value for `dateTime` items.
-* Question titles share the same style and 16px inset in every renderer, and group headers align with them.
+* Performance: `QuestionnaireListViewRenderer` builds default groups one question at a time, and `QuestionnaireSliversViewRenderer` does so for groups without nested groups or custom builders for their questions. Expansible groups and custom group builders are still built as a whole.
+* Performance: response items are looked up through an index instead of searching the whole response.
 
 #### Fixed
+* `QuestionnaireSliversViewRenderer` recreated its top-level items, losing their state, when `enableWhen` showed or hid one of them.
+* Group cards hid the ink effects of nested tiles, which triggers an assertion on recent Flutter versions.
 * `QuestionnaireSliverDateTimeItem` icon was painted in `onPrimary` and barely visible.
 * `QuestionnaireSliverAttachmentItem` and `QuestionnaireSliverReferenceItem` rendered their title twice.
 * Long options overflowed the single-select drop-down on narrow screens.
@@ -29,12 +42,6 @@ Types of changes
 * **`questionnaire-optionExclusive` extension support** - honors the FHIR SDC `questionnaire-optionExclusive` extension in multi-select choice items (checkbox lists and the multi-select dropdown). Selecting a master "all"/"none" option clears every other selection, and selecting any normal option clears the exclusive one.
 * **`QuestionnaireAnswerOptionExtensions.isOptionExclusive`** - getter exposing whether an answer option carries the `questionnaire-optionExclusive` extension.
 * **Exclusive-option UI indicator** - exclusive options are suffixed with a `**` marker and a "Options marked with ** are exclusive." legend is shown above multi-select items, making the behavior discoverable to users.
-
-#### Changed
-* `QuestionnaireSliverBooleanItem` options are now labelled "Yes"/"No" instead of "Ja"/"Nein", matching the box variant.
-
-#### Fixed
-* Group cards hid the ink effects of nested tiles, which triggers an assertion on recent Flutter versions.
 
 ### 1.1.1
 
