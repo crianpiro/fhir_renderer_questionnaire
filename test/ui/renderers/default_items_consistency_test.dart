@@ -129,6 +129,52 @@ void main() {
         }
       });
 
+      testWidgets('drop-down keeps long options inside the field',
+          (tester) async {
+        tester.view.physicalSize = const Size(360, 700);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final long = 'A very long answer option ' * 4;
+        // An overflow fails the test.
+        await pump(
+          tester,
+          [
+            {
+              'linkId': 'q',
+              'type': 'choice',
+              'text': 'Question',
+              'extension': [
+                {
+                  'url':
+                      'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl',
+                  'valueCodeableConcept': {
+                    'coding': [
+                      {'code': 'drop-down'}
+                    ]
+                  }
+                }
+              ],
+              'answerOption': [
+                {
+                  'valueCoding': {'code': 'long', 'display': long}
+                }
+              ],
+            }
+          ],
+          slivers: slivers,
+        );
+        final field = find.byType(DropdownButtonFormField<String>);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(long).last);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getSize(find.text(long)).width,
+          lessThan(tester.getSize(field).width),
+        );
+      });
+
       testWidgets('date picker accepts past dates', (tester) async {
         final controller = await pump(
           tester,

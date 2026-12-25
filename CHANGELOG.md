@@ -22,6 +22,7 @@ Types of changes
 #### Fixed
 * `QuestionnaireSliverDateTimeItem` icon was painted in `onPrimary` and barely visible.
 * `QuestionnaireSliverAttachmentItem` and `QuestionnaireSliverReferenceItem` rendered their title twice.
+* Long options overflowed the single-select drop-down on narrow screens.
 * Group cards hid the ink effects of nested tiles, which triggers an assertion on recent Flutter versions.
 
 ### 1.1.1

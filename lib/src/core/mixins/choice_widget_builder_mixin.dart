@@ -182,6 +182,8 @@ mixin ChoiceWidgetBuilderMixin {
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: DropdownButtonFormField<String>(
         value: selectedCode,
+        // Limits long options to the width of the field.
+        isExpanded: true,
         decoration: InputDecoration(
           labelText: questionnaireItem.text?.valueString,
           border: const OutlineInputBorder(),
