@@ -4,6 +4,24 @@ import 'package:example/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+const _background = Color(0xFF1D2B36);
+const _plain = TextStyle(
+  fontFamily: AppTheme.monoFontFamily,
+  fontSize: 12.5,
+  height: 1.6,
+  color: Color(0xFFD7E0E6),
+);
+const _comment = TextStyle(color: Color(0xFF8DA0AD));
+const _string = TextStyle(color: Color(0xFFF2C98A));
+const _name = TextStyle(color: Color(0xFF7FD6CB));
+const _literal = TextStyle(color: Color(0xFFF59E83));
+
+/// Comments, strings (JSON keys are followed by a colon), named arguments
+/// and types, and literals.
+final _tokens = RegExp(
+  r'''(//[^\n]*)|("(?:\\.|[^"\\\n])*"(?=\s*:))|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|(\b[a-z]\w*(?=:)|\b[A-Z]\w*)|(\b(?:true|false|null|final|const|\d+(?:\.\d+)?)\b)''',
+);
+
 /// Dark panel with highlighted, selectable source code and a copy button.
 class CodeView extends StatelessWidget {
   const CodeView(this.code, {super.key, String? copyText})
@@ -15,24 +33,6 @@ class CodeView extends StatelessWidget {
   );
 
   static const _encoder = JsonEncoder.withIndent('  ');
-
-  static const _background = Color(0xFF1D2B36);
-  static const _plain = TextStyle(
-    fontFamily: AppTheme.monoFontFamily,
-    fontSize: 12.5,
-    height: 1.6,
-    color: Color(0xFFD7E0E6),
-  );
-  static const _comment = TextStyle(color: Color(0xFF8DA0AD));
-  static const _string = TextStyle(color: Color(0xFFF2C98A));
-  static const _name = TextStyle(color: Color(0xFF7FD6CB));
-  static const _literal = TextStyle(color: Color(0xFFF59E83));
-
-  /// Comments, strings (JSON keys are followed by a colon), named arguments
-  /// and types, and literals.
-  static final _tokens = RegExp(
-    r'''(//[^\n]*)|("(?:\\.|[^"\\\n])*"(?=\s*:))|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|(\b[a-z]\w*(?=:)|\b[A-Z]\w*)|(\b(?:true|false|null|final|const|\d+(?:\.\d+)?)\b)''',
-  );
 
   final String code;
   final String _copyText;
@@ -47,29 +47,6 @@ class CodeView extends StatelessWidget {
       '${text.substring(0, 60)}… (${text.length} characters)',
     _ => json,
   };
-
-  List<TextSpan> _highlight() {
-    final spans = <TextSpan>[];
-    var end = 0;
-    for (final match in _tokens.allMatches(code)) {
-      spans.add(TextSpan(text: code.substring(end, match.start)));
-      spans.add(
-        TextSpan(
-          text: match[0],
-          style:
-              match[1] != null
-                  ? _comment
-                  : match[2] != null || match[4] != null
-                  ? _name
-                  : match[3] != null
-                  ? _string
-                  : _literal,
-        ),
-      );
-      end = match.end;
-    }
-    return spans..add(TextSpan(text: code.substring(end)));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,13 +66,109 @@ class CodeView extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.all(18),
                 child: SelectableText.rich(
-                  TextSpan(children: _highlight()),
+                  TextSpan(children: _highlight(code)),
                   style: _plain,
                 ),
               ),
             ),
           ),
           Positioned(bottom: 10, right: 10, child: CopyButton(text: _copyText)),
+        ],
+      ),
+    );
+  }
+}
+
+List<TextSpan> _highlight(String code) {
+  final spans = <TextSpan>[];
+  var end = 0;
+  for (final match in _tokens.allMatches(code)) {
+    spans.add(TextSpan(text: code.substring(end, match.start)));
+    spans.add(
+      TextSpan(
+        text: match[0],
+        style:
+            match[1] != null
+                ? _comment
+                : match[2] != null || match[4] != null
+                ? _name
+                : match[3] != null
+                ? _string
+                : _literal,
+      ),
+    );
+    end = match.end;
+  }
+  return spans..add(TextSpan(text: code.substring(end)));
+}
+
+/// Highlights the code while it is edited.
+class CodeEditingController extends TextEditingController {
+  CodeEditingController({super.text});
+
+  String? _highlightedText;
+  List<TextSpan> _spans = const [];
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    // Also called when only the cursor moves.
+    if (_highlightedText != text) {
+      _highlightedText = text;
+      _spans = _highlight(text);
+    }
+    return TextSpan(style: style, children: _spans);
+  }
+}
+
+/// Looks like a [CodeView] that can be edited.
+class CodeEditor extends StatelessWidget {
+  const CodeEditor({super.key, required this.controller});
+
+  final CodeEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: _background,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: TextField(
+              controller: controller,
+              expands: true,
+              maxLines: null,
+              style: _plain,
+              cursorColor: Colors.white,
+              textAlignVertical: TextAlignVertical.top,
+              keyboardType: TextInputType.multiline,
+              autocorrect: false,
+              enableSuggestions: false,
+              // Typographic quotes and dashes would break the code.
+              smartQuotesType: SmartQuotesType.disabled,
+              smartDashesType: SmartDashesType.disabled,
+              decoration: const InputDecoration(
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: EdgeInsets.all(18),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 10,
+            right: 10,
+            child: ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => CopyButton(text: controller.text),
+            ),
+          ),
         ],
       ),
     );

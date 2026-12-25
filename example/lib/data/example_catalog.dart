@@ -102,7 +102,7 @@ final List<ExampleSection> exampleSections = [
   ),
   (
     title: 'Try a real form',
-    subtitle: 'Fill one in, then review the FHIR response it creates.',
+    subtitle: 'Fill one in, or edit its JSON and watch the form change.',
     accent: Accent.indigo,
     examples: [
       Example.form(

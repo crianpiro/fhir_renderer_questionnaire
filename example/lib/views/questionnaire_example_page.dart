@@ -1,5 +1,6 @@
 import 'package:example/widgets/date_time_field.dart';
 import 'package:example/widgets/demo_scaffold.dart';
+import 'package:example/widgets/editable_form.dart';
 import 'package:example/widgets/question_block.dart';
 import 'package:example/widgets/source_panel.dart';
 import 'package:fhir_r4/fhir_r4.dart';
@@ -39,49 +40,28 @@ class QuestionnaireExamplePage extends StatefulWidget {
       _QuestionnaireExamplePageState();
 }
 
-class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
+class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage>
+    with EditableForm {
   late RendererType _selectedRenderer = widget.initialRenderer;
-  late RendererQuestionnaireController _controller = _createController();
 
   int _page = 0;
   int _pageCount = 1;
 
-  RendererQuestionnaireController _createController([
-    QuestionnaireResponse? response,
-  ]) => RendererQuestionnaireController(
-    questionnaire: widget.questionnaire,
-    initialQuestionnaireResponse: response,
-    forceReadOnlyView: widget.forceReadOnly,
-    pageViewController: PageController(),
-  );
-
-  void _disposeController(RendererQuestionnaireController controller) {
-    controller.pageViewController?.dispose();
-    controller.dispose();
-  }
+  @override
+  Questionnaire get initialQuestionnaire => widget.questionnaire;
 
   @override
-  void dispose() {
-    _disposeController(_controller);
-    super.dispose();
-  }
+  bool get forceReadOnly => widget.forceReadOnly;
 
   void _switchRenderer(RendererType type) {
     if (_selectedRenderer == type) return;
 
     // Each renderer gets its own controller, seeded with the current answers.
-    final previous = _controller;
-    final response = previous.generateQuestionnaireResponse();
-    setState(() {
-      _selectedRenderer = type;
-      _controller = _createController(response);
-      _page = 0;
-      _pageCount = 1;
-    });
-    // The outgoing renderer still uses its controller until it is unmounted.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _disposeController(previous),
-    );
+    final response = controller.generateQuestionnaireResponse();
+    _selectedRenderer = type;
+    _page = 0;
+    _pageCount = 1;
+    restartForm(response);
   }
 
   /// Follows the PageView: the number of pages changes with enableWhen.
@@ -101,7 +81,7 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
 
   void _goToPage(int page) {
     FocusScope.of(context).unfocus();
-    _controller.pageViewController?.animateToPage(
+    controller.pageViewController?.animateToPage(
       page,
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOut,
@@ -113,9 +93,12 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
     final isPaged = _selectedRenderer == RendererType.pageView;
 
     return DemoScaffold(
-      title: widget.title,
-      subtitle: widget.questionnaire.description?.valueString,
-      source: SourcePanel(code: _snippet, questionnaire: widget.questionnaire),
+      title:
+          editor.isModified
+              ? editor.questionnaire.title?.valueString ?? widget.title
+              : widget.title,
+      subtitle: editor.questionnaire.description?.valueString,
+      source: SourcePanel(code: _snippet, editor: editor),
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -148,7 +131,7 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
           ],
         ],
       ),
-      body: _buildRenderer(),
+      body: KeyedSubtree(key: ObjectKey(controller), child: _buildRenderer()),
       actions: isPaged ? _buildPageActions() : _buildReviewAction(),
     );
   }
@@ -178,7 +161,7 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
 
   Widget _buildReviewAction() => SizedBox(
     width: double.infinity,
-    child: ReviewResponseButton(controller: _controller),
+    child: ReviewResponseButton(controller: controller),
   );
 
   Widget _buildPageActions() {
@@ -195,7 +178,7 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
         Expanded(
           child:
               isLastPage
-                  ? ReviewResponseButton(controller: _controller)
+                  ? ReviewResponseButton(controller: controller)
                   : FilledButton(
                     onPressed: () => _goToPage(_page + 1),
                     child: const Text('Next'),
@@ -210,7 +193,7 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
       case RendererType.listView:
         return QuestionnaireListViewRenderer(
           useExpansibleGroups: true,
-          rendererController: _controller,
+          rendererController: controller,
           displayItemBuilder: _buildDisplay,
           dateTimeItemBuilder: _buildDateTime,
         );
@@ -220,7 +203,7 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
           child: NotificationListener<ScrollUpdateNotification>(
             onNotification: (n) => _onPageMetrics(n.metrics),
             child: QuestionnairePageViewRenderer(
-              rendererController: _controller,
+              rendererController: controller,
               displayItemBuilder: _buildDisplay,
               dateTimeItemBuilder: _buildDateTime,
             ),
@@ -228,7 +211,7 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
         );
       case RendererType.slivers:
         return QuestionnaireSliversViewRenderer(
-          rendererController: _controller,
+          rendererController: controller,
           groupItemBuilder: _buildSliverGroup,
           dateTimeItemBuilder:
               (index, isLastItem, response, item, onChanged) =>

@@ -1,17 +1,15 @@
+import 'package:example/data/questionnaire_editor.dart';
 import 'package:example/widgets/code_view.dart';
-import 'package:fhir_r4/fhir_r4.dart' show Questionnaire;
+import 'package:example/widgets/status_banner.dart';
 import 'package:flutter/material.dart';
 
-/// Shows how a demo is made: its Flutter code and its FHIR definition.
+/// Shows how a demo is made: its Flutter code and its FHIR
+/// definition, which can be edited.
 class SourcePanel extends StatelessWidget {
-  const SourcePanel({
-    super.key,
-    required this.code,
-    required this.questionnaire,
-  });
+  const SourcePanel({super.key, required this.code, required this.editor});
 
   final String code;
-  final Questionnaire questionnaire;
+  final QuestionnaireEditor editor;
 
   static Future<void> showSheet(BuildContext context, SourcePanel panel) =>
       showModalBottomSheet<void>(
@@ -20,7 +18,12 @@ class SourcePanel extends StatelessWidget {
         useSafeArea: true,
         showDragHandle: true,
         constraints: const BoxConstraints(maxWidth: 720),
-        builder: (_) => FractionallySizedBox(heightFactor: 0.85, child: panel),
+        builder:
+            (context) => Padding(
+              // Keeps the editor above the keyboard.
+              padding: MediaQuery.viewInsetsOf(context),
+              child: FractionallySizedBox(heightFactor: 0.85, child: panel),
+            ),
       );
 
   @override
@@ -30,7 +33,7 @@ class SourcePanel extends StatelessWidget {
       child: Column(
         children: [
           const TabBar(
-            tabs: [Tab(text: 'Flutter code'), Tab(text: 'Questionnaire')],
+            tabs: [Tab(text: 'Flutter code'), Tab(text: 'Edit questionnaire')],
           ),
           Expanded(
             child: TabBarView(
@@ -41,13 +44,55 @@ class SourcePanel extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: CodeView.json(questionnaire.toJson()),
+                  child: _QuestionnaireTab(editor: editor),
                 ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _QuestionnaireTab extends StatelessWidget {
+  const _QuestionnaireTab({required this.editor});
+
+  final QuestionnaireEditor editor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        ListenableBuilder(
+          listenable: editor,
+          builder:
+              (context, _) => Row(
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: StatusBanner(
+                      tone:
+                          editor.error == null
+                              ? StatusTone.info
+                              : StatusTone.warning,
+                      message:
+                          editor.error ??
+                          'Edits show up in the form and clear its answers.',
+                    ),
+                  ),
+                  if (editor.isModified)
+                    TextButton(
+                      onPressed: editor.reset,
+                      child: const Text('Reset'),
+                    ),
+                ],
+              ),
+        ),
+        Expanded(child: CodeEditor(controller: editor.textController)),
+      ],
     );
   }
 }

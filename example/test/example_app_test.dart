@@ -3,6 +3,7 @@ import 'package:example/main.dart';
 import 'package:example/theme/app_theme.dart';
 import 'package:example/views/custom_builder_examples.dart';
 import 'package:example/views/questionnaire_example_page.dart';
+import 'package:example/widgets/code_view.dart';
 import 'package:example/widgets/live_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -88,7 +89,7 @@ void main() {
         if (size == _phone) await tester.tap(find.byTooltip('View code'));
         await tester.pumpAndSettle();
         expect(find.textContaining('rendererController'), findsOneWidget);
-        await tester.tap(find.text('Questionnaire'));
+        await tester.tap(find.text('Edit questionnaire'));
         await tester.pumpAndSettle();
         expect(find.textContaining('"Questionnaire"'), findsOneWidget);
         if (size == _phone) await tester.tapAt(const Offset(180, 10));
@@ -129,6 +130,96 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('"Ada"'), findsOneWidget);
     expect(find.textContaining('"unwell"'), findsOneWidget);
+  });
+
+  testWidgets('follows the edited questionnaire', (tester) async {
+    _useSize(tester, _desktop);
+    await _pumpDemographics(tester);
+    await tester.tap(find.text('Edit questionnaire'));
+    await tester.pumpAndSettle();
+    final editor = find.byWidgetPredicate(
+      (w) => w is TextField && w.controller is CodeEditingController,
+    );
+    final original = tester.widget<TextField>(editor).controller!.text;
+    Future<void> edit(String text) async {
+      await tester.enterText(editor, text);
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    }
+
+    // Keeps the scroll position, for edits of questions further down.
+    final list = find.byType(ListView);
+    await tester.drag(list, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    double offset() =>
+        tester.widget<ListView>(list).controller!.position.pixels;
+    final before = offset();
+    expect(before, greaterThan(0));
+    final edited = original
+        .replaceFirst('"Gender"', '"Your gender"')
+        .replaceFirst('"Patient Demographics"', '"My form"');
+    await edit(edited);
+    expect(find.text('Your gender *', findRichText: true), findsOneWidget);
+    expect(find.text('My form'), findsOneWidget);
+    expect(offset(), before);
+
+    // The last form that works stays while the text is invalid.
+    for (final (text, message) in [
+      (edited.replaceFirst('",', '"'), 'missing comma'),
+      ('{"resourceType": "Patient"}', '"resourceType" is'),
+      (
+        edited.replaceFirst('"type": "string"', '"type": "strin"'),
+        '"strin" is not an item type',
+      ),
+      (
+        edited.replaceFirst('"required": true', '"required": "maybe"'),
+        'FhirBoolean',
+      ),
+      (edited.replaceAll(RegExp('"linkId": .*,'), ''), 'needs a "linkId"'),
+      (
+        edited.replaceAll(RegExp('"linkId": .*,'), '"linkId": "a",'),
+        'used twice',
+      ),
+    ]) {
+      await edit(text);
+      expect(find.textContaining(message), findsOneWidget, reason: message);
+      expect(find.text('Your gender *', findRichText: true), findsOneWidget);
+    }
+
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gender *', findRichText: true), findsOneWidget);
+    expect(find.text('Reset'), findsNothing);
+    expect(tester.widget<TextField>(editor).controller!.text, original);
+
+    for (final renderer in ['Pages', 'Slivers']) {
+      await tester.tap(find.text(renderer));
+      await tester.pumpAndSettle();
+      await edit(
+        original.replaceFirst('"Patient Demographics"', '"$renderer!"'),
+      );
+      expect(find.text('$renderer!'), findsOneWidget);
+    }
+  });
+
+  testWidgets('edits above the keyboard on phones', (tester) async {
+    _useSize(tester, _phone);
+    await _pumpDemographics(tester);
+    await tester.tap(find.byTooltip('View code'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit questionnaire'));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.enterText(
+      find.byType(TextField).last,
+      '{"resourceType": "Questionnaire", "item": '
+      '[{"linkId": "a", "type": "string", "text": "New question"}]}',
+    );
+    // Closed before the pause after typing is over.
+    await tester.tapAt(const Offset(180, 5));
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('New question'), findsOneWidget);
   });
 
   testWidgets('reports missing required answers', (tester) async {

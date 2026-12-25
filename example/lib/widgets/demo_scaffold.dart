@@ -1,4 +1,5 @@
 import 'package:example/theme/app_theme.dart';
+import 'package:example/widgets/editable_form.dart';
 import 'package:example/widgets/response_sheet.dart';
 import 'package:example/widgets/source_panel.dart';
 import 'package:fhir_r4/fhir_r4.dart';
@@ -158,29 +159,24 @@ class QuestionnaireDemo extends StatefulWidget {
   State<QuestionnaireDemo> createState() => _QuestionnaireDemoState();
 }
 
-class _QuestionnaireDemoState extends State<QuestionnaireDemo> {
-  late final RendererQuestionnaireController _controller =
-      RendererQuestionnaireController(questionnaire: widget.questionnaire);
-
+class _QuestionnaireDemoState extends State<QuestionnaireDemo>
+    with EditableForm {
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  Questionnaire get initialQuestionnaire => widget.questionnaire;
 
   @override
   Widget build(BuildContext context) {
     return DemoScaffold(
       title: widget.title,
       subtitle: widget.subtitle,
-      source: SourcePanel(
-        code: widget.code,
-        questionnaire: widget.questionnaire,
+      source: SourcePanel(code: widget.code, editor: editor),
+      body: KeyedSubtree(
+        key: ObjectKey(controller),
+        child: widget.builder(context, controller),
       ),
-      body: widget.builder(context, _controller),
       actions: SizedBox(
         width: double.infinity,
-        child: ReviewResponseButton(controller: _controller),
+        child: ReviewResponseButton(controller: controller),
       ),
     );
   }
