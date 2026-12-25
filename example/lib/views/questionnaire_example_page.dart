@@ -273,7 +273,7 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
           DecoratedSliver(
             decoration: BoxDecoration(color: colorScheme.surface),
             sliver: SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+              padding: const EdgeInsets.symmetric(vertical: 12),
               sliver: SliverMainAxisGroup(
                 slivers: List.generate(
                   questionnaireItem.item!.length,

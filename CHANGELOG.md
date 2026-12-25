@@ -17,6 +17,7 @@ Types of changes
 #### Changed
 * `QuestionnaireSliverBooleanItem` options are now labelled "Yes"/"No" instead of "Ja"/"Nein", matching the box variant.
 * The default date picker accepts dates from 1900 to 2100 instead of only the next 365 days, and reopens on the selected value for `dateTime` items.
+* Question titles share the same style and 16px inset in every renderer, and `QuestionnaireGroupItem` headers align with them.
 
 #### Fixed
 * `QuestionnaireSliverDateTimeItem` icon was painted in `onPrimary` and barely visible.

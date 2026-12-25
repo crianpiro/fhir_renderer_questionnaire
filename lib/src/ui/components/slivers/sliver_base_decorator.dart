@@ -25,20 +25,11 @@ final class SliverBaseDecorator extends BaseDecorator {
         ),
       ),
       sliver: SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: BaseDecorator.contentPadding,
         sliver: SliverMainAxisGroup(
           slivers: [
             SliverToBoxAdapter(
-              child: buildTitle(
-                context,
-                useNotImplementedStyle
-                    ? TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onErrorContainer)
-                    : const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+              child: buildTitle(context),
             ),
             if (child != null) child!,
             if (children != null) ...children!,

@@ -161,7 +161,7 @@ abstract final class AppTheme {
         titleTextStyle: TextStyle(fontSize: 15, color: _ink),
       ),
       expansionTileTheme: const ExpansionTileThemeData(
-        tilePadding: EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+        tilePadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       ),
       cardTheme: base.cardTheme.copyWith(
         color: Colors.white,

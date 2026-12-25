@@ -83,6 +83,52 @@ void main() {
         });
       }
 
+      testWidgets('titles of a group share position and style',
+          (tester) async {
+        tester.view.physicalSize = const Size(800, 3000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        const types = [
+          'string',
+          'boolean',
+          'date',
+          'choice',
+          'open-choice',
+          'attachment',
+          'reference',
+          'display',
+        ];
+        await pump(
+          tester,
+          [
+            {
+              'linkId': 'g',
+              'type': 'group',
+              'text': 'Group',
+              'item': [
+                for (final type in types)
+                  {
+                    'linkId': type,
+                    'type': type,
+                    'text': 'Title of $type',
+                    if (type.endsWith('choice')) ...option,
+                  }
+              ],
+            }
+          ],
+          slivers: slivers,
+        );
+
+        final left = tester.getTopLeft(find.text('Group')).dx;
+        final style =
+            tester.widget<Text>(find.text('Title of ${types.first}')).style;
+        for (final type in types) {
+          final title = find.text('Title of $type');
+          expect(tester.getTopLeft(title).dx, left, reason: type);
+          expect(tester.widget<Text>(title).style, style, reason: type);
+        }
+      });
+
       testWidgets('date picker accepts past dates', (tester) async {
         final controller = await pump(
           tester,

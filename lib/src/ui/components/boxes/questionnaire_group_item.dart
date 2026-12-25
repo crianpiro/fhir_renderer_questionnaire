@@ -45,7 +45,7 @@ class QuestionnaireGroupItem extends QuestionnaireBaseItem
                       bottom: BorderSide(
                           color: Theme.of(context).colorScheme.primary,
                           width: 2))),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
               child: Text(
                 itemTextTitle ??
                     questionnaireItem.code?.firstOrNull?.code?.valueString ??

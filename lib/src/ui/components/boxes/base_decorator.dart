@@ -19,8 +19,21 @@ class BaseDecorator extends StatelessWidget {
     super.key,
   });
 
+  /// Space around a question, shared by box and sliver items so that all the
+  /// titles align.
+  static const EdgeInsets contentPadding =
+      EdgeInsets.symmetric(horizontal: 16, vertical: 5);
+
   /// Builds the [title], followed by a `*` when [isRequired] is true.
-  Widget buildTitle(BuildContext context, TextStyle? style) {
+  Widget buildTitle(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.titleMedium?.copyWith(
+      color: useNotImplementedStyle
+          ? theme.colorScheme.onErrorContainer
+          : theme.colorScheme.primary,
+      fontWeight: FontWeight.bold,
+    );
+
     if (!isRequired) return Text(title ?? "", style: style);
 
     return Text.rich(
@@ -29,7 +42,7 @@ class BaseDecorator extends StatelessWidget {
         children: [
           TextSpan(
             text: " *",
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: TextStyle(color: theme.colorScheme.error),
           ),
         ],
       ),
@@ -40,7 +53,7 @@ class BaseDecorator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+      padding: contentPadding,
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
         color: useNotImplementedStyle
@@ -53,12 +66,7 @@ class BaseDecorator extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          buildTitle(
-            context,
-            Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.bold),
-          ),
+          buildTitle(context),
           if (child != null) child!,
           if (children != null) ...children!,
         ],
