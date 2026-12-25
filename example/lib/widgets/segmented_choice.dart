@@ -15,13 +15,19 @@ final class SegmentedChoice<T extends Object> extends StatelessWidget {
     super.key,
   }) : assert(values.isNotEmpty, "The option values can't be empty");
 
+  /// Narrowest a segment can be before the options are stacked vertically.
+  static const double _minSegmentWidth = 120;
+
   @override
   Widget build(BuildContext context) {
-    if (values.isEmpty) {}
-    return Row(
-      children: [
-        Expanded(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked = constraints.maxWidth / values.length < _minSegmentWidth;
+
+        return SizedBox(
+          width: double.infinity,
           child: SegmentedButton<T>(
+            direction: stacked ? Axis.vertical : Axis.horizontal,
             emptySelectionAllowed: true,
             segments:
                 values
@@ -29,7 +35,10 @@ final class SegmentedChoice<T extends Object> extends StatelessWidget {
                       (entry) => ButtonSegment<T>(
                         value: entry,
                         enabled: enabled,
-                        label: Text(valueNameResolver(entry)),
+                        label: Text(
+                          valueNameResolver(entry),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     )
                     .toList(),
@@ -40,8 +49,8 @@ final class SegmentedChoice<T extends Object> extends StatelessWidget {
               }
             },
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }

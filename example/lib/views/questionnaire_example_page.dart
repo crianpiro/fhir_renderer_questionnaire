@@ -1,11 +1,21 @@
-import 'dart:developer';
-
+import 'package:example/widgets/date_time_field.dart';
+import 'package:example/widgets/demo_scaffold.dart';
+import 'package:example/widgets/question_block.dart';
 import 'package:fhir_r4/fhir_r4.dart';
 import 'package:fhir_renderer_questionnaire/fhir_renderer_questionnaire.dart';
 import 'package:flutter/material.dart';
 
 /// Enum for selecting which renderer to use
-enum RendererType { listView, pageView, slivers }
+enum RendererType {
+  listView('List', Icons.view_list_outlined),
+  pageView('Pages', Icons.view_carousel_outlined),
+  slivers('Slivers', Icons.view_day_outlined);
+
+  const RendererType(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
 
 /// A reusable example page that can display any questionnaire
 /// using any of the three available renderers
@@ -29,145 +39,144 @@ class QuestionnaireExamplePage extends StatefulWidget {
 }
 
 class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
-  late RendererType _selectedRenderer;
-  late RendererQuestionnaireController _controller;
+  late RendererType _selectedRenderer = widget.initialRenderer;
+  late RendererQuestionnaireController _controller = _createController();
 
-  @override
-  void initState() {
-    super.initState();
-    _selectedRenderer = widget.initialRenderer;
-    _initController();
-  }
+  int _page = 0;
+  int _pageCount = 1;
 
-  void _initController() {
-    _controller = RendererQuestionnaireController(
-      questionnaire: widget.questionnaire,
-      forceReadOnlyView: widget.forceReadOnly,
-      pageViewController: PageController(),
-    );
+  RendererQuestionnaireController _createController([
+    QuestionnaireResponse? response,
+  ]) => RendererQuestionnaireController(
+    questionnaire: widget.questionnaire,
+    initialQuestionnaireResponse: response,
+    forceReadOnlyView: widget.forceReadOnly,
+    pageViewController: PageController(),
+  );
+
+  void _disposeController(RendererQuestionnaireController controller) {
+    controller.pageViewController?.dispose();
+    controller.dispose();
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _disposeController(_controller);
     super.dispose();
   }
 
   void _switchRenderer(RendererType type) {
-    if (_selectedRenderer != type) {
-      setState(() {
-        _selectedRenderer = type;
-        // Reinitialize controller when switching renderers
-        _controller.dispose();
-        _initController();
-      });
-    }
+    if (_selectedRenderer == type) return;
+
+    // Each renderer gets its own controller, seeded with the current answers.
+    final previous = _controller;
+    final response = previous.generateQuestionnaireResponse();
+    setState(() {
+      _selectedRenderer = type;
+      _controller = _createController(response);
+      _page = 0;
+      _pageCount = 1;
+    });
+    // The outgoing renderer still uses its controller until it is unmounted.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _disposeController(previous),
+    );
   }
 
-  void _generateResponse() {
-    final response = _controller.generateQuestionnaireResponse();
-    log(response.toString());
+  /// Follows the PageView: the number of pages changes with enableWhen.
+  bool _onPageMetrics(ScrollMetrics metrics) {
+    if (metrics is! PageMetrics || !metrics.hasContentDimensions) return false;
+    final page = metrics.page?.round() ?? 0;
+    final count =
+        (metrics.maxScrollExtent / metrics.viewportDimension).round() + 1;
+    if (page != _page || count != _pageCount) {
+      setState(() {
+        _page = page;
+        _pageCount = count;
+      });
+    }
+    return false;
+  }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Response generated! Check debug console.'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-
-    // Show dialog with response summary
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('QuestionnaireResponse Generated'),
-            content: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Status: ${response.status}'),
-                  const SizedBox(height: 8),
-                  Text('Items: ${response.item?.length ?? 0}'),
-                  const SizedBox(height: 8),
-                  Text('Authored: ${response.authored?.valueString ?? "N/A"}'),
-                  const Divider(),
-                  const Text(
-                    'Full response logged to console.',
-                    style: TextStyle(fontStyle: FontStyle.italic),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Close'),
-              ),
-            ],
-          ),
+  void _goToPage(int page) {
+    FocusScope.of(context).unfocus();
+    _controller.pageViewController?.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title),
-        actions: [
-          IconButton(
-            onPressed: _generateResponse,
-            icon: const Icon(Icons.check),
-            tooltip: 'Generate Response',
-          ),
-        ],
-      ),
-      body: Column(
+    final isPaged = _selectedRenderer == RendererType.pageView;
+
+    return DemoScaffold(
+      title: widget.title,
+      subtitle: widget.questionnaire.description?.valueString,
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Renderer selector
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              border: Border(
-                bottom: BorderSide(color: Theme.of(context).dividerColor),
+          SegmentedButton<RendererType>(
+            showSelectedIcon: false,
+            segments: [
+              for (final type in RendererType.values)
+                ButtonSegment(
+                  value: type,
+                  label: Text(type.label),
+                  icon: Icon(type.icon, size: 18),
+                ),
+            ],
+            selected: {_selectedRenderer},
+            onSelectionChanged: (selected) => _switchRenderer(selected.first),
+          ),
+          if (isPaged) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Step ${_page + 1} of $_pageCount',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('Renderer: '),
-                const SizedBox(width: 8),
-                SegmentedButton<RendererType>(
-                  segments: const [
-                    ButtonSegment(
-                      value: RendererType.listView,
-                      label: Text('ListView'),
-                      icon: Icon(Icons.view_list),
-                    ),
-                    ButtonSegment(
-                      value: RendererType.pageView,
-                      label: Text('PageView'),
-                      icon: Icon(Icons.view_carousel),
-                    ),
-                    ButtonSegment(
-                      value: RendererType.slivers,
-                      label: Text('Slivers'),
-                      icon: Icon(Icons.view_day),
-                    ),
-                  ],
-                  selected: {_selectedRenderer},
-                  onSelectionChanged: (selected) {
-                    _switchRenderer(selected.first);
-                  },
-                ),
-              ],
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: (_page + 1) / _pageCount,
+              borderRadius: BorderRadius.circular(2),
             ),
-          ),
-          // Renderer content
-          Expanded(child: _buildRenderer()),
+          ],
         ],
       ),
+      body: _buildRenderer(),
+      actions: isPaged ? _buildPageActions() : _buildReviewAction(),
+    );
+  }
+
+  Widget _buildReviewAction() => SizedBox(
+    width: double.infinity,
+    child: ReviewResponseButton(controller: _controller),
+  );
+
+  Widget _buildPageActions() {
+    final isLastPage = _page >= _pageCount - 1;
+    return Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: _page > 0 ? () => _goToPage(_page - 1) : null,
+            child: const Text('Back'),
+          ),
+        ),
+        Expanded(
+          child:
+              isLastPage
+                  ? ReviewResponseButton(controller: _controller)
+                  : FilledButton(
+                    onPressed: () => _goToPage(_page + 1),
+                    child: const Text('Next'),
+                  ),
+        ),
+      ],
     );
   }
 
@@ -177,16 +186,58 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
         return QuestionnaireListViewRenderer(
           useExpansibleGroups: true,
           rendererController: _controller,
+          displayItemBuilder: _buildDisplay,
+          dateTimeItemBuilder: _buildDateTime,
         );
       case RendererType.pageView:
-        return QuestionnairePageViewRenderer(rendererController: _controller);
+        return NotificationListener<ScrollMetricsNotification>(
+          onNotification: (n) => _onPageMetrics(n.metrics),
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: (n) => _onPageMetrics(n.metrics),
+            child: QuestionnairePageViewRenderer(
+              rendererController: _controller,
+              displayItemBuilder: _buildDisplay,
+              dateTimeItemBuilder: _buildDateTime,
+            ),
+          ),
+        );
       case RendererType.slivers:
         return QuestionnaireSliversViewRenderer(
           rendererController: _controller,
           groupItemBuilder: _buildSliverGroup,
+          dateTimeItemBuilder:
+              (index, isLastItem, response, item, onChanged) =>
+                  SliverToBoxAdapter(
+                    child: _buildDateTime(
+                      index,
+                      isLastItem,
+                      response,
+                      item,
+                      onChanged,
+                    ),
+                  ),
+          displayItemBuilder:
+              (index, isLastItem, item) => SliverToBoxAdapter(
+                child: _buildDisplay(index, isLastItem, item),
+              ),
         );
     }
   }
+
+  Widget _buildDisplay(int index, bool isLastItem, QuestionnaireItem item) =>
+      DisplayBanner(item: item);
+
+  Widget _buildDateTime(
+    int index,
+    bool isLastItem,
+    QuestionnaireResponseItem? selectedResponse,
+    QuestionnaireItem item,
+    Function(QuestionnaireResponseAnswer answer) onAnswerChanged,
+  ) => DateTimeField(
+    item: item,
+    selectedResponse: selectedResponse,
+    onAnswerChanged: onAnswerChanged,
+  );
 
   Widget _buildSliverGroup(
     int index,
@@ -195,39 +246,34 @@ class _QuestionnaireExamplePageState extends State<QuestionnaireExamplePage> {
     Widget Function(QuestionnaireItem questionnaireItem, int index)
     childrenAssigner,
   ) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return SliverMainAxisGroup(
       slivers: [
         SliverAppBar(
           key: Key("${questionnaireItem.linkId.valueString}"),
           pinned: true,
+          primary: false,
           automaticallyImplyLeading: false,
-          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-          foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
-          title: Row(
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5),
-                child: Icon(Icons.folder_outlined),
-              ),
-              Flexible(
-                child: Text(
-                  "${questionnaireItem.text?.valueString}",
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16),
-                ),
-              ),
-            ],
+          toolbarHeight: 52,
+          titleSpacing: 16,
+          backgroundColor: colorScheme.primaryContainer,
+          shape: const Border(),
+          title: Text(
+            questionnaireItem.text?.valueString ?? '',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: colorScheme.onPrimaryContainer,
+            ),
           ),
         ),
         if (questionnaireItem.item != null)
           DecoratedSliver(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(color: colorScheme.surface),
             sliver: SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
               sliver: SliverMainAxisGroup(
                 slivers: List.generate(
                   questionnaireItem.item!.length,

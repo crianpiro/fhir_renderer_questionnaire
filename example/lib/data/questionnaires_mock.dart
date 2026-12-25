@@ -13,7 +13,7 @@ Questionnaire patientDemographicsQuestionnaire = Questionnaire.fromJson({
       "linkId": "welcome",
       "type": "display",
       "text":
-          "Please provide your demographic information. All fields marked with * are required."
+          "Please provide your demographic information. Missing required answers are highlighted when you review the response."
     },
     {
       "linkId": "personal-info",
