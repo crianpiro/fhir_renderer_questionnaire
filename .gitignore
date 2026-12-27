@@ -28,3 +28,8 @@ doc/api/
 
 # FVM Version Cache
 .fvm/
+
+# macOS, IDE and test coverage files
+.DS_Store
+.idea/
+coverage/
