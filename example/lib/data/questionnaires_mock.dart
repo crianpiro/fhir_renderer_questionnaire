@@ -294,6 +294,34 @@ Questionnaire healthAssessmentQuestionnaire = Questionnaire.fromJson({
       "text": "Medical History",
       "item": [
         {
+          "linkId": "conditions",
+          "type": "choice",
+          "text": "Have you ever had any of these?",
+          "required": true,
+          "repeats": true,
+          "answerOption": [
+            {
+              "valueCoding": {"code": "asthma", "display": "Asthma"},
+            },
+            {
+              "valueCoding": {"code": "diabetes", "display": "Diabetes"},
+            },
+            {
+              "valueCoding": {"code": "hypertension", "display": "High blood pressure"},
+            },
+            {
+              "extension": [
+                {
+                  "url":
+                      "http://hl7.org/fhir/StructureDefinition/questionnaire-optionExclusive",
+                  "valueBoolean": true,
+                },
+              ],
+              "valueCoding": {"code": "none", "display": "None of these"},
+            },
+          ],
+        },
+        {
           "linkId": "has-allergies",
           "type": "boolean",
           "text": "Do you have any known allergies?"

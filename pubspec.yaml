@@ -1,10 +1,25 @@
 name: fhir_renderer_questionnaire
 description: "A flutter package to render FHIR questionnaires, based on the FHIR R4 specification."
-version: 1.1.2
+version: 1.2.0
 homepage: https://alphacodelabs.de/
 repository: https://github.com/crianpiro/fhir_renderer_questionnaire
 funding:
   - https://buymeacoffee.com/crianpiro
+screenshots:
+  - description: 'Edit a FHIR Questionnaire and watch the form follow.'
+    path: example/assets/live_editor_example.gif
+  - description: 'List view: everything on one page.'
+    path: example/assets/list_view_renderer_example.gif
+  - description: 'Page view: one step at a time.'
+    path: example/assets/page_view_renderer_example.gif
+  - description: 'Slivers view: section titles that stay in sight.'
+    path: example/assets/slivers_view_renderer_example.gif
+  - description: 'Follow-up questions appear only when they matter.'
+    path: example/assets/conditional_questions_example.gif
+  - description: 'Missing answers and the generated QuestionnaireResponse.'
+    path: example/assets/response_review_example.gif
+  - description: 'Custom builder: segmented buttons instead of radio buttons.'
+    path: example/assets/choice_builder_example.gif
 topics:
   - fhir
   - questionnaires

@@ -5,6 +5,7 @@ import 'package:example/views/custom_builder_examples.dart';
 import 'package:example/views/questionnaire_example_page.dart';
 import 'package:example/widgets/code_view.dart';
 import 'package:example/widgets/live_preview.dart';
+import 'package:example/widgets/segmented_choice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -321,5 +322,32 @@ void main() {
     await tester.tap(find.byTooltip('Clear selection'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Linked to'), findsNothing);
+  });
+
+  testWidgets('stacked choices react on their whole row', (tester) async {
+    String? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 340,
+              child: SegmentedChoice<String>(
+                values: const ['Male', 'Female', 'Other', 'Prefer not to say'],
+                enabled: true,
+                selectedValue: null,
+                valueNameResolver: (value) => value,
+                onSelectedValueChanged: (value) => selected = value,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final row = tester.getRect(find.byType(SegmentedChoice<String>));
+    final label = tester.getRect(find.text('Other'));
+    await tester.tapAt(Offset(row.right - 8, label.center.dy));
+    expect(selected, 'Other');
   });
 }

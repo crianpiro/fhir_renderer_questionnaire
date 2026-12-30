@@ -32,15 +32,33 @@ final class SegmentedChoice<T extends Object> extends StatelessWidget {
           child: SegmentedButton<T>(
             direction: stacked ? Axis.vertical : Axis.horizontal,
             emptySelectionAllowed: true,
+            style:
+                stacked
+                    ? const ButtonStyle(
+                      alignment: Alignment.centerLeft,
+                      padding: WidgetStatePropertyAll(EdgeInsets.all(12)),
+                    )
+                    : null,
             segments:
                 values
                     .map(
                       (entry) => ButtonSegment<T>(
                         value: entry,
                         enabled: enabled,
-                        label: Text(
-                          valueNameResolver(entry),
-                          textAlign: TextAlign.center,
+                        label: SizedBox(
+                          // Buttons are as wide as their label, so a stacked
+                          // one stretches for the whole row to react, minus
+                          // its padding and the check mark when selected.
+                          width:
+                              stacked
+                                  ? constraints.maxWidth -
+                                      (entry == selectedValue ? 50 : 24)
+                                  : null,
+                          child: Text(
+                            valueNameResolver(entry),
+                            textAlign:
+                                stacked ? TextAlign.start : TextAlign.center,
+                          ),
                         ),
                       ),
                     )
